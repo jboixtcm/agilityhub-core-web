@@ -472,7 +472,7 @@ function writeEvidence(): void {
  */
 interface RegistrationItem {
   cancelReason?: string | null;
-  member: { emails?: string[]; fullName: string; id: string };
+  member: { dogNames?: string[]; fullName: string; id: string };
   registrationId: string;
   state: string;
   waitlistRank?: number | null;
@@ -1298,23 +1298,25 @@ test("T-07-32 E2E (e) ca: 04 → detail → register → 03 → cancel in time; 
   await page
     .getByRole("heading", { name: "Inscrits — Seminari de handling" })
     .scrollIntoViewIfNeeded();
-  // E4-W12 step 6 (AGENTS rule 6): with the seed's long demo e-mails the table fits 1280 px: no
-  // sideways page scroll, the header and «Excel · PDF» inside the viewport, the e-mail clipped
-  // with its full value in the tooltip.
+  // Keep the member and dog names readable alongside the export control at 1280 px.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
   for (const visible of [
     page.getByRole("heading", { name: "Inscrits — Seminari de handling" }),
     page.getByText("Excel · PDF"),
-    registrants.getByRole("columnheader", { name: "Contacte" }),
+    registrants.getByRole("columnheader", { name: "Abonat" }),
   ]) {
     const box = await visible.boundingBox();
     expect(box).not.toBeNull();
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(1280);
   }
-  const longContact = registrants.locator(".activity-registrants__contact").first();
-  const contactTitle = await longContact.getAttribute("title");
-  expect(contactTitle).toContain("@");
-  expect(await longContact.textContent()).toBe(contactTitle);
+  await expect(registrants.getByRole("columnheader", { name: "Contacte" })).toHaveCount(0);
+  const memberWithDogs = after.find((row) => row.member.dogNames?.length);
+  if (!memberWithDogs?.member.dogNames?.length)
+    throw new Error("Expected a seeded registrant with a dog");
+  const { fullName, dogNames } = memberWithDogs.member;
+  await expect(
+    registrants.getByText(`${fullName} · ${dogNames.join(", ")}`, { exact: true }),
+  ).toBeVisible();
   await screenshot(page, "D7-inscrits-core-1280.png");
 
   // E4-W05 step 7: the registrants export is the file the core returns.
