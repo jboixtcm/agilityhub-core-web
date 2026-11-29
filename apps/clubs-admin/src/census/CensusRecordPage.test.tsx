@@ -1115,7 +1115,7 @@ describe("T-03-39 E4-W15 step 8 D10 on the real core (E4-W13 report, question 4)
     await renderRecord("member");
     await screen.findByRole("heading", { name: "Laura Serra Vidal" });
 
-    const rock = screen.getByRole("link", { name: /Rock/u });
+    const rock = screen.getByRole("link", { name: /^Rock\b/u });
     expect(await within(rock).findByText("Cartilla de vacunes")).toHaveClass("ah-badge");
     expect(within(rock).getByText("Document pendent")).toHaveClass("ah-badge");
     expect(screen.queryByText("VACCINATION_CARD")).not.toBeInTheDocument();
@@ -1135,7 +1135,7 @@ describe("T-03-39 E4-W15 step 8 D10 on the real core (E4-W13 report, question 4)
     await renderRecord("member");
     await screen.findByRole("heading", { name: "Laura Serra Vidal" });
 
-    const duna = screen.getByRole("link", { name: /Duna/u });
+    const duna = screen.getByRole("link", { name: /^Duna\b/u });
     expect(within(duna).getByText("Document pendent")).toHaveClass("ah-badge");
     expect(screen.queryByText("VACCINATION_CARD")).not.toBeInTheDocument();
   });
