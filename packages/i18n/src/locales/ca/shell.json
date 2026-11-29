@@ -87,7 +87,8 @@
     "deliveryLog": "Registre d’enviaments",
     "collapse": "Plega el menú",
     "expand": "Desplega el menú",
-    "competitionStatistics": "Estadístiques de competició"
+    "competitionStatistics": "Estadístiques de competició",
+    "classBookings": "Reserves de classe"
   },
   "placeholder": {
     "description": "Aquesta pantalla estarà disponible aviat.",

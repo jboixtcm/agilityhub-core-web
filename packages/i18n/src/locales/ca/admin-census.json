@@ -792,5 +792,16 @@
     "unchanged": "Aquesta ja és l'adreça d'accés actual.",
     "invalid": "Escriu una adreça de correu vàlida.",
     "forbidden": "Aquest compte també es fa servir fora del club: la seva adreça d'accés no es pot canviar des d'aquí."
+  },
+  "classRegister": {
+    "all": "Tots",
+    "from": "Hora inicial des de",
+    "to": "Hora inicial fins a",
+    "weekday": "Dia de la setmana",
+    "level": "Nivell",
+    "apply": "Aplica els filtres",
+    "more": "Veure més",
+    "moreDog": "Veure més · {dog}",
+    "levelError": "No s’han pogut carregar els nivells."
   }
 }

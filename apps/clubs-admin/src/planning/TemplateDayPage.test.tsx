@@ -111,10 +111,9 @@ describe("T-06-27 D3b day view per ring / per instructor", () => {
     await renderDay("TUESDAY");
     const table = await screen.findByRole("table", { name: "Plantilla «Setmana A» · dimarts" });
     fireEvent.click(screen.getByRole("button", { name: "Visió per instructor" }));
-    expect(columnHeaders(table)).toContain("Marc · Suport");
-    expect(within(table).getAllByRole("group", { name: /Marc · Suport/ }).length).toBeGreaterThan(
-      0,
-    );
+    expect(columnHeaders(table)).toContain("Marc");
+    expect(columnHeaders(table)).not.toContain("Marc · Suport");
+    expect(within(table).getAllByRole("group", { name: /Marc/ }).length).toBeGreaterThan(0);
   });
 
   it("moves between days and goes back to the weekly view of the same template", async () => {

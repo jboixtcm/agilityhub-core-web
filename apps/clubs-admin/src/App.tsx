@@ -83,6 +83,7 @@ import { NotificationLogPage } from "./messaging/NotificationLogPage";
 import { isIsoDate } from "./planning/calendar-shared";
 import { CalendarDayPage } from "./planning/CalendarDayPage";
 import { CalendarPage } from "./planning/CalendarPage";
+import { ClassBookingRegister } from "./planning/ClassBookingRegister";
 import { parseDay } from "./planning/shared";
 import { TemplateDayPage } from "./planning/TemplateDayPage";
 import { TemplatesPage } from "./planning/TemplatesPage";
@@ -118,6 +119,7 @@ export const ADMIN_ROUTES: readonly AdminRouteDefinition[] = [
   { path: "/plantilles", roles: ["INSTRUCTOR", "ADMIN"] },
   { path: "/plantilles/:templateId/dia/:dayOfWeek", roles: ["INSTRUCTOR", "ADMIN"] },
   // Screens D4, D4b and D4c + the D4 day view (INSTRUCTOR reads them without actions, A22 c).
+  { path: "/reserves-classes", roles: ["INSTRUCTOR", "ADMIN"] },
   { path: "/calendari", roles: ["INSTRUCTOR", "ADMIN"] },
   { path: "/calendari/dia/:date", roles: ["INSTRUCTOR", "ADMIN"] },
   // Screens D5 and D10.
@@ -336,6 +338,13 @@ export function AdminNavigation({
           icon: "day",
           id: "class-calendar",
           label: t("shell:nav.classCalendar"),
+          roles: ["INSTRUCTOR", "ADMIN"],
+        },
+        {
+          href: "/reserves-classes",
+          icon: "day",
+          id: "class-bookings",
+          label: t("shell:nav.classBookings"),
           roles: ["INSTRUCTOR", "ADMIN"],
         },
         {
@@ -594,6 +603,9 @@ function routeContent(
         templateId={decodeURIComponent(templateId)}
       />
     );
+  }
+  if (route.path === "/reserves-classes") {
+    return <ClassBookingRegister client={client} />;
   }
   if (route.path === "/calendari") {
     return <CalendarRoute client={client} key={pathname} onNavigate={onNavigate} />;

@@ -445,3 +445,17 @@
     grid-column: 1;
   }
 }
+
+.class-register__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: end;
+  gap: var(--ah-space-3);
+}
+
+.class-register__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ah-space-3);
+}

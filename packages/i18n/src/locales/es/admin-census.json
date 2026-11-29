@@ -792,5 +792,16 @@
     "unchanged": "Esta ya es la dirección de acceso actual.",
     "invalid": "La dirección de correo no es válida.",
     "forbidden": "Esta cuenta también se usa fuera del club: su dirección de acceso no se puede cambiar desde aquí."
+  },
+  "classRegister": {
+    "all": "Todos",
+    "from": "Hora de inicio desde",
+    "to": "Hora de inicio hasta",
+    "weekday": "Día de la semana",
+    "level": "Nivel",
+    "apply": "Aplicar filtros",
+    "more": "Ver más",
+    "moreDog": "Ver más · {dog}",
+    "levelError": "No se han podido cargar los niveles."
   }
 }

@@ -924,7 +924,7 @@ export interface paths {
         };
         /**
          * bookings
-         * @description Roles: ADMIN, INSTRUCTOR (MEMBER → 403; impersonation → IMPERSONATION_DENIED). Universal list (CONVENCIONS_API §4) for D10/D12: each row carries its class's display description in the reader's language, its ring and the ring's colour. Without fields every item property is sent; with fields an item has id and the requested keys only. The list has no free-text search, so it declares no q, and a non-blank q is INVALID_FILTER (CONVENCIONS_API §4, E75). Tenant comes from the JWT.
+         * @description Roles: ADMIN, INSTRUCTOR (MEMBER → 403; impersonation → IMPERSONATION_DENIED). Universal list (CONVENCIONS_API §4) for D10/D12: each row carries its class's display description in the reader's language, its levels, ring and ring colour. Filter by dogName, class levelId, ISO weekday (1–7) and startMinute (minutes since midnight in the club time zone). Without fields every item property is sent; with fields an item has id and the requested keys only. The list has no free-text search, so it declares no q, and a non-blank q is INVALID_FILTER (CONVENCIONS_API §4, E75). Tenant comes from the JWT.
          */
         get: operations["bookings"];
         put?: never;
@@ -8023,6 +8023,8 @@ export interface components {
             waitlistRank?: number | null;
         };
         ActivityRegistrationMember: {
+            /** @description Active dogs of this member. Activity registrations belong to the member. */
+            dogNames?: string[];
             emails: string[];
             fullName: string;
             id: string;
@@ -8777,6 +8779,8 @@ export interface components {
             dogName?: string;
             id: string;
             late?: boolean | null;
+            /** @description Levels of the class in the reader’s language */
+            levelNames?: string[];
             memberId?: string;
             memberName?: string;
             /** @enum {string} */

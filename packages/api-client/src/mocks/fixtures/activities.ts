@@ -141,6 +141,7 @@ function fictionalMember(index: number, prefix: string): StoredRegistration["mem
     fullName: `${first} ${last}`,
     id: `member-${prefix}-${String(index + 1).padStart(2, "0")}`,
     memberNumber: String(200 + index * 3),
+    dogNames: [index % 2 ? "Duna" : "Rock"],
     phones:
       index % 4 === 1
         ? [
@@ -156,6 +157,7 @@ const bielRoca: StoredRegistration["member"] = {
   fullName: "Biel Roca",
   id: MEMBER_ID,
   memberNumber: "118",
+  dogNames: ["Blat"],
   phones: [{ label: null, number: "600000118", prefix: "+34" }],
 };
 

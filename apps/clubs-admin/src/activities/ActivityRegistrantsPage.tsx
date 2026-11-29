@@ -30,13 +30,12 @@ interface ListData {
 type RegistrantMember = NonNullable<ActivityRegistrationListItem["member"]>;
 type RegistrationState = NonNullable<ActivityRegistrationListItem["state"]>;
 
-const DEFAULT_COLUMNS = ["member", "state", "registeredAt", "origin", "contact"];
+const DEFAULT_COLUMNS = ["member", "state", "registeredAt", "origin"];
 /**
- * The response keys each column reads (`contact` is drawn from `member`); the state chip shows the
+ * The response keys each column reads; the state chip shows the
  * live `waitlistRank`, never the stored `position` (it keeps gaps, R-07-08, api E5-T20).
  */
 const COLUMN_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  contact: ["member"],
   member: ["member"],
   origin: ["origin"],
   registeredAt: ["registeredAt"],
@@ -112,6 +111,15 @@ function useRegistrantMembers(client: ApiClient, activityId: string, needed: boo
   return { load, members: members?.activityId === activityId ? members.values : undefined };
 }
 
+function memberLabel(member: RegistrantMember): string {
+  return [member.fullName, member.dogNames?.join(", ")].filter(Boolean).join(" · ");
+}
+
+function visibleColumns(columns: string[]): string[] {
+  const visible = columns.filter((column) => DEFAULT_COLUMNS.includes(column));
+  return visible.length ? visible : ["member"];
+}
+
 function filterValue(value: unknown): string {
   return typeof value === "string" || typeof value === "number" || typeof value === "boolean"
     ? String(value)
@@ -148,14 +156,15 @@ export function ActivityRegistrantsPage({
   const formats = useClubFormats();
   const listExport = useListExport(client);
   const [activity, setActivity] = useState<Activity>();
-  const [state, setState] = useState(() =>
-    readUniversalListState(window.location.search, {
+  const [state, setState] = useState(() => {
+    const initial = readUniversalListState(window.location.search, {
       columns: DEFAULT_COLUMNS,
       filters: [],
       size: 50,
       sort: ["registeredAt,asc"],
-    }),
-  );
+    });
+    return { ...initial, columns: visibleColumns(initial.columns) };
+  });
   const [data, setData] = useState<ListData>();
   const [result, setResult] = useState<{ error?: unknown; key: string }>({ key: "" });
   const [reload, setReload] = useState(0);
@@ -163,7 +172,7 @@ export function ActivityRegistrantsPage({
   const applyView = useCallback((view: UniversalListSavedView) => {
     setState((current) => ({
       ...current,
-      columns: view.columns,
+      columns: visibleColumns(view.columns),
       filters: view.filters,
       page: 0,
       sort: view.sort,
@@ -221,6 +230,7 @@ export function ActivityRegistrantsPage({
   }, [activityId, client, key, state]);
 
   const update = useCallback((next: UniversalListState, origin?: "preference") => {
+    next = { ...next, columns: visibleColumns(next.columns) };
     if (origin !== "preference") {
       window.history.replaceState(
         null,
@@ -254,12 +264,7 @@ export function ActivityRegistrantsPage({
         label: t("admin-activities:registrants.columns.member"),
         // A key absent from the row was not asked for (sparse `fields`): its cell stays empty.
         render: (item: ActivityRegistrationListItem) =>
-          item.member === undefined
-            ? null
-            : t("admin-activities:registrants.member", {
-                name: item.member.fullName,
-                number: item.member.memberNumber,
-              }),
+          item.member === undefined ? null : memberLabel(item.member),
         sortKey: "memberLastName",
       },
       {
@@ -283,24 +288,6 @@ export function ActivityRegistrantsPage({
         label: t("admin-activities:registrants.columns.origin"),
         render: (item: ActivityRegistrationListItem) =>
           item.origin === undefined ? null : t(`enums:activityOrigin.${item.origin}`),
-      },
-      {
-        key: "contact",
-        label: t("admin-activities:registrants.columns.contact"),
-        // AGENTS rule 6: a long e-mail is clipped with an ellipsis so the table fits 1280 px; the
-        // full value stays in the text (screen readers) and in the tooltip.
-        render: (item: ActivityRegistrationListItem) => {
-          if (item.member === undefined) return null;
-          const contact = [
-            ...item.member.phones.map((phone) => `${phone.prefix} ${phone.number}`),
-            ...item.member.emails,
-          ].join(t("admin-activities:registrants.contactSeparator"));
-          return (
-            <span className="activity-registrants__contact" title={contact}>
-              {contact}
-            </span>
-          );
-        },
       },
     ],
     [formats, stateLabel, t],
@@ -373,15 +360,6 @@ export function ActivityRegistrantsPage({
     ],
     [t],
   );
-  const memberLabel = useCallback(
-    (member: RegistrantMember) =>
-      t("admin-activities:registrants.member", {
-        name: member.fullName,
-        number: member.memberNumber,
-      }),
-    [t],
-  );
-
   // Stable, so the list does not reload the values (and reset the picked one) on every render.
   const loadFilterValues = useCallback(
     (field: string): Promise<{ count: number; label: string; value: string }[]> => {
@@ -408,7 +386,7 @@ export function ActivityRegistrantsPage({
             : [],
       );
     },
-    [loadMembers, memberLabel, stateOptions, t],
+    [loadMembers, stateOptions, t],
   );
 
   /** The chip of an applied filter: the member's name for `memberId`, the state's label. */
@@ -431,7 +409,7 @@ export function ActivityRegistrantsPage({
   // export column of `activity-registrations`.
   const runExport = (format: "pdf" | "xlsx", current: UniversalListState) => {
     void listExport.run("/activity-registrations/export", {
-      columns: current.columns.filter((column) => column !== "contact").join(","),
+      columns: current.columns.join(","),
       filter: [`activityId:eq:${activityId}`, ...apiFilters(current.filters)],
       format,
       ...(current.q === "" ? {} : { q: current.q }),

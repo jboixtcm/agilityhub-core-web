@@ -217,21 +217,14 @@ export async function loadPlanningCatalogs(
   };
 }
 
-export function planningStaffName(instructor: Instructor, supportLabel: string): string {
-  return instructor.schedulingOnly
-    ? `${instructor.shortName} · ${supportLabel}`
-    : instructor.shortName;
-}
-
 export function instructorNames(
   ids: readonly string[],
   instructors: readonly Instructor[],
-  supportLabel: string,
 ): string {
   return ids
     .map((id) => instructors.find((instructor) => instructor.id === id))
     .filter((instructor): instructor is Instructor => instructor !== undefined)
-    .map((instructor) => planningStaffName(instructor, supportLabel))
+    .map((instructor) => instructor.shortName)
     .join(", ");
 }
 

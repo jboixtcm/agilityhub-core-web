@@ -199,6 +199,23 @@ test.describe("E5-W03 D10 · «Reserves» of the member (S08 §2, R-08-19)", () 
     ).toHaveCount(2);
     await card.scrollIntoViewIfNeeded();
     await card.screenshot({ path: resolve(evidenceDirectory, "D10-reserves-1280.png") });
+    const more = card.getByRole("link", { name: /Veure més/u }).first();
+    const target = new URL((await more.getAttribute("href")) ?? "", baseUrl);
+    expect(target.searchParams.get("dogId")).toBeTruthy();
+    await more.click();
+    await expect(page.getByRole("heading", { name: "Reserves de classe" })).toBeVisible();
+    await expect(page.getByLabel("Gos", { exact: true })).toHaveValue(
+      target.searchParams.get("dog") ?? "",
+    );
+    await expect(page.getByLabel("Estat", { exact: true })).toHaveValue("ACTIVE");
+    await page.getByRole("button", { name: "Neteja" }).click();
+    await page.getByLabel("Gos", { exact: true }).fill("Duna");
+    await page.getByRole("button", { name: "Aplica els filtres" }).click();
+    const register = page.getByRole("table", { name: "Reserves de classe" });
+    await expect(register.getByRole("cell", { name: "Duna", exact: true }).first()).toBeVisible();
+    await expect(register.getByRole("cell", { name: "Rock", exact: true })).toHaveCount(0);
+    await expect(register.getByRole("columnheader", { name: "Nivell" })).toBeVisible();
+    await expect(register.getByRole("columnheader", { name: "Anul·lada el" })).toBeVisible();
   });
 });
 

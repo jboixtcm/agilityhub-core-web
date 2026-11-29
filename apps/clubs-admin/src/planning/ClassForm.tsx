@@ -25,7 +25,6 @@ import {
   type TemplateClass,
   type TimeBand,
   weekdayLabel,
-  planningStaffName,
 } from "./shared";
 
 export interface ClassFormValues {
@@ -406,7 +405,7 @@ export function ClassForm({
             >
               {activeInstructors.map((instructor) => (
                 <option key={instructor.id} value={instructor.id}>
-                  {planningStaffName(instructor, t("admin-scheduling:support"))}
+                  {instructor.shortName}
                 </option>
               ))}
             </Select>
@@ -428,7 +427,7 @@ export function ClassForm({
                     }}
                     type="button"
                   >
-                    {planningStaffName(instructor, t("admin-scheduling:support"))}
+                    {instructor.shortName}
                   </button>
                 );
               })}

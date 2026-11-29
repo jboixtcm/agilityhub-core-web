@@ -194,9 +194,7 @@
     "emptyDescription": "Las inscripciones se hacen desde la app.",
     "error": "No se han podido cargar los inscritos.",
     "open": "Abrir la ficha de {name}",
-    "member": "{name} · {number}",
     "memberSeparator": ", ",
-    "contactSeparator": " · ",
     "waitlisted": "en lista de espera ({position})",
     "statuses": {
       "all": "Todos"
@@ -205,8 +203,7 @@
       "member": "Abonado",
       "state": "Estado",
       "registeredAt": "Fecha de inscripción",
-      "origin": "Origen",
-      "contact": "Contacto"
+      "origin": "Origen"
     },
     "filters": {
       "state": "Estado",

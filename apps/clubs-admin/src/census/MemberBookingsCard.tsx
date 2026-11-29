@@ -192,12 +192,14 @@ function usePagedRows<Row extends { id: string }>(
 export function MemberBookingsCard({
   client,
   memberId,
+  dogs = [],
   onNavigate = (path) => {
     window.location.assign(path);
   },
 }: {
   client: ApiClient;
   memberId: string;
+  dogs?: readonly { id: string; name: string }[];
   onNavigate?: (path: string) => void;
 }) {
   const branding = useBranding();
@@ -374,6 +376,24 @@ export function MemberBookingsCard({
         </Button>
       ) : null}
 
+      <div className="class-register__pages">
+        {(dogs.length ? dogs : [undefined]).map((dog) => {
+          const params = new URLSearchParams({ state: "ACTIVE" });
+          if (dog) {
+            params.set("dogId", dog.id);
+            params.set("dog", dog.name);
+          } else {
+            params.set("memberId", memberId);
+          }
+          return (
+            <a key={dog?.id ?? memberId} href={`/reserves-classes?${params.toString()}`}>
+              {dogs.length > 1
+                ? t("admin-census:classRegister.moreDog", { dog: dog?.name })
+                : t("admin-census:classRegister.more")}
+            </a>
+          );
+        })}
+      </div>
       {trainingEnabled ? (
         <>
           <h3>{t("admin-census:bookings.trainings")}</h3>

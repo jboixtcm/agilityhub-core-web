@@ -423,7 +423,7 @@ describe("T-07-29 D7 activities (list, maintenance, publication, cancellation)",
       ).toEqual(["en llista d'espera (1)", "en llista d'espera (2)"]);
     });
     expect(within(table).getAllByText("inscrita")).toHaveLength(10);
-    expect(within(table).getAllByText(/ · \d+$/u).length).toBe(12);
+    expect(within(table).getAllByText(/ · (Duna|Rock|Blat)$/u).length).toBe(12);
   });
 
   it("R-07-04 after an upload [DESA] sends only the admin's own edits with the fresh version", async () => {
@@ -1233,7 +1233,7 @@ describe("T-07-29 E4-W08 D7 follow-ups of the E4-W04 round-2 review", () => {
     });
     const member = registrants.data?.items[1]?.member;
     if (member === undefined) throw new TypeError("Missing the second registrant");
-    const label = `${member.fullName} · ${member.memberNumber}`;
+    const label = [member.fullName, member.dogNames?.join(", ")].filter(Boolean).join(" · ");
     const lists = recordRequests(`/activities/${WORKSHOP}/registrations`);
     const views = recordRequests("/saved-views");
     await renderRegistrantsPage(WORKSHOP);
@@ -1344,7 +1344,7 @@ describe("T-07-29 E4-W10 D7 follow-ups of the E4-W08 and E4-W09 reviews", () => 
     expect(secondPage.data?.totalPages).toBe(2);
     const member = secondPage.data?.items[0]?.member;
     if (member === undefined) throw new TypeError("Missing the second page");
-    const label = `${member.fullName} · ${member.memberNumber}`;
+    const label = [member.fullName, member.dogNames?.join(", ")].filter(Boolean).join(" · ");
     const lists = recordRequests(`/activities/${WORKSHOP}/registrations`);
     await renderRegistrantsPage(WORKSHOP);
     const table = await screen.findByRole("table");
@@ -1458,12 +1458,13 @@ describe("T-07-29 E4-W05 the registrants list against the published core", () =>
     lists.stop();
   });
 
-  it("S07 §6 with only the «Contacte» column the rows keep their key and member (the core omits the keys not asked for)", async () => {
+  it("A saved contact-only view falls back to member names", async () => {
     const lists = recordRequests(`/activities/${WORKSHOP}/registrations`);
     await renderRegistrantsPage(WORKSHOP, "?fields=contact");
     const table = await screen.findByRole("table");
     await waitFor(() => {
-      expect(within(table).getAllByText(/@example\.test/u).length).toBeGreaterThan(0);
+      expect(within(table).getAllByRole("row")).toHaveLength(13);
+      expect(within(table).queryByRole("columnheader", { name: "Contacte" })).toBeNull();
     });
     expect(
       lists.seen
@@ -1633,52 +1634,16 @@ describe("T-07-29 E4-W12 D7 real-core follow-ups of E4-W05", () => {
     expect(within(card).getByRole("link", { name: "Inscrits (22) ›" })).toBeVisible();
   });
 
-  it("AGENTS rule 6: a long registrant e-mail is truncated in its cell and keeps its full value in the title", async () => {
-    const long = "demo.42dad41d-f913-419f-93a6-1832477b4c12.21@example.test";
-    const longEmails: typeof fetch = async (input, init) => {
-      const request = input instanceof Request ? input : new Request(input, init);
-      const response = await fetch(request);
-      if (request.method !== "GET" || !response.ok) return response;
-      if (!new URL(request.url).pathname.endsWith(`/activities/${WORKSHOP}/registrations`)) {
-        return response;
-      }
-      const body = (await response.json()) as { items: { member: { emails: string[] } }[] };
-      body.items.forEach((item, index) => {
-        if (index === 0) item.member.emails = [long];
-      });
-      return Response.json(body, { status: response.status });
-    };
-    window.history.replaceState(null, "", `/activitats/${WORKSHOP}/inscrits`);
-    const i18n = await createI18n({
-      branding,
-      browserLanguages: ["ca"],
-      initialNamespaces: ["admin-activities", "census", "enums", "errors"],
-      storage: undefined,
-    });
-    render(
-      <I18nextProvider i18n={i18n}>
-        <BrandingProvider branding={branding}>
-          <ActivityRegistrantsPage
-            activityId={WORKSHOP}
-            client={client(longEmails)}
-            onNavigate={vi.fn()}
-            readOnly={false}
-          />
-        </BrandingProvider>
-      </I18nextProvider>,
-    );
+  it("Shows each member’s active dogs and omits contact details", async () => {
+    const registration = activityState.registrations.find((row) => row.activityId === WORKSHOP);
+    if (!registration) throw new Error("Missing workshop fixture");
+    registration.member = { ...registration.member, dogNames: ["Gos A", "Gos B"] };
+    await renderRegistrantsPage(WORKSHOP);
     const table = await screen.findByRole("table");
-    const contact = await within(table).findByText(new RegExp(long.replaceAll(".", "\\."), "u"));
-    expect(contact).toHaveClass("activity-registrants__contact");
-    // The full value stays readable (tooltip and text); the cell only clips it visually.
-    expect(contact).toHaveAttribute("title", contact.textContent);
-    expect(contact.textContent).toContain(long);
-    for (const cell of within(table)
-      .getAllByRole("cell")
-      .filter((item) => item.textContent.includes("@"))) {
-      expect(cell.querySelector(".activity-registrants__contact")).not.toBeNull();
-    }
-    expect(screen.getByText("Excel · PDF")).toBeVisible();
+    expect(
+      await within(table).findByText(`${registration.member.fullName} · Gos A, Gos B`),
+    ).toBeVisible();
+    expect(within(table).queryByRole("columnheader", { name: "Contacte" })).toBeNull();
   });
 });
 

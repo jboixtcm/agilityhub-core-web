@@ -131,7 +131,11 @@ function normalized(value: string): string {
     .toLocaleLowerCase();
 }
 
-function matches(values: readonly string[], filter: { op: string; value: string }): boolean {
+function matches(
+  values: readonly string[],
+  filter: { field: string; op: string; value: string },
+): boolean {
+  const comparable = (value: string) => (filter.field === "startMinute" ? Number(value) : value);
   const targets = filter.value.split(",");
   switch (filter.op) {
     case "eq":
@@ -149,16 +153,18 @@ function matches(values: readonly string[], filter: { op: string; value: string 
     case "exists":
       return filter.value === "true" ? values.some((value) => value !== "") : values.length === 0;
     case "lt":
-      return values.some((value) => value < filter.value);
+      return values.some((value) => comparable(value) < comparable(filter.value));
     case "lte":
-      return values.some((value) => value <= filter.value);
+      return values.some((value) => comparable(value) <= comparable(filter.value));
     case "gt":
-      return values.some((value) => value > filter.value);
+      return values.some((value) => comparable(value) > comparable(filter.value));
     case "gte":
-      return values.some((value) => value >= filter.value);
+      return values.some((value) => comparable(value) >= comparable(filter.value));
     case "between": {
       const [start = "", end = ""] = targets;
-      return values.some((value) => value >= start && value <= end);
+      return values.some(
+        (value) => comparable(value) >= comparable(start) && comparable(value) <= comparable(end),
+      );
     }
     default:
       return false;
@@ -372,6 +378,7 @@ function bookingListItems(scenario: MockScenarioDefinition): Required<BookingLis
         // R-08-01: the week the class's start falls in, the opening's hour included.
         bookingWeekKey: bookingWeekKeyOf(localInstant(item.startsAtLocal)),
         classDescription: item.description,
+        levelNames: item.levelNames,
         classSessionId: booking.classSessionId,
         classStartsAt: localInstant(item.startsAtLocal),
         dogId: booking.dogId,
@@ -396,6 +403,9 @@ function bookingListItems(scenario: MockScenarioDefinition): Required<BookingLis
       cancelledAt: null,
       bookingWeekKey: item.bookingWeekKey,
       classDescription: session.displayDescription,
+      levelNames: catalogState.levels
+        .filter((level) => session.levelIds.includes(level.id))
+        .map((level) => level.name),
       classSessionId: item.classSessionId,
       classStartsAt: item.classStartsAt,
       dogId: item.dogId,
@@ -431,8 +441,13 @@ const BOOKING_SPEC: ListSpec<Required<BookingListItem>> = {
     "ringId",
     "ringName",
     "ringColor",
+    "levelNames",
   ],
   filterable: [
+    "dogName",
+    "weekday",
+    "levelId",
+    "startMinute",
     "id",
     "state",
     "dogId",
@@ -444,7 +459,24 @@ const BOOKING_SPEC: ListSpec<Required<BookingListItem>> = {
   ],
   // No free-text search: `q` is INVALID_FILTER (E75).
   sortable: ["classStartsAt", "bookedAt"],
-  values: (item, field) => text((item as Record<string, unknown>)[field]),
+  values: (item, field) => {
+    if (field === "levelId") {
+      const session = planningState.sessions.find((row) => row.id === item.classSessionId);
+      return (
+        session?.levelIds ??
+        catalogState.levels
+          .filter((level) => item.levelNames.includes(level.code))
+          .map((level) => level.id)
+      );
+    }
+    if (field === "weekday" || field === "startMinute") {
+      const local = clubLocalDateTime(new Date(item.classStartsAt));
+      if (field === "weekday")
+        return [String(new Date(local.slice(0, 10) + "T12:00:00Z").getUTCDay() || 7)];
+      return [String(Number(local.slice(11, 13)) * 60 + Number(local.slice(14, 16)))];
+    }
+    return text((item as Record<string, unknown>)[field]);
+  },
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -1171,7 +1171,7 @@ function MemberSummary({
       </div>
 
       {/* S08/S09 (E5-W03): the member's class and training bookings, read-only (R-08-19). */}
-      <MemberBookingsCard client={client} memberId={member.id} />
+      <MemberBookingsCard client={client} dogs={overview.dogs} memberId={member.id} />
 
       {modules.includes("TASKS") ? (
         <Card className="census-record__notes">

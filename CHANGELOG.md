@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-29 — Class booking register and staff views
+
+- Staff can filter class bookings by dog, local start time, weekday, class level and state. Member records link to active bookings for each dog.
+- Planning uses staff short names and shows who created a ring block. Activity registration lists display the member’s active dogs.
+
 ## 2026-11-27 — Historical booking detail
 
 - The class booking detail shows the class and booking information when the dog is missing from the census.

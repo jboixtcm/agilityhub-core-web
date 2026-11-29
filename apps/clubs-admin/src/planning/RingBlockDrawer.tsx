@@ -73,7 +73,7 @@ export function RingBlockDrawer({
   settings: CalendarSettings;
   timeZone: string;
 }) {
-  const { t } = useTranslation(["admin-scheduling", "enums", "errors"]);
+  const { t } = useTranslation(["admin-scheduling", "admin-training", "enums", "errors"]);
   const { formatTime } = useClubFormats();
   const errorMessage = useCalendarErrorMessage();
   // One key per submission (CONVENCIONS_API §7, E74, E79): kept while the api has not answered.
@@ -263,6 +263,11 @@ export function RingBlockDrawer({
       }
     >
       <form className="planning-form calendar-drawer-form" noValidate onSubmit={submit}>
+        {block && (
+          <p>
+            {t("admin-training:blocks.columns.createdBy")} · {block.createdByName || "—"}
+          </p>
+        )}
         {managed ? (
           <p className="planning-note planning-note--warning" role="note">
             {t("admin-scheduling:calendar.blockForm.managedByActivity")}{" "}

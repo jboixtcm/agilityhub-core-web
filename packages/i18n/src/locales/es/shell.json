@@ -87,7 +87,8 @@
     "deliveryLog": "Registro de envíos",
     "collapse": "Plegar el menú",
     "expand": "Desplegar el menú",
-    "competitionStatistics": "Estadísticas de competición"
+    "competitionStatistics": "Estadísticas de competición",
+    "classBookings": "Reservas de clase"
   },
   "placeholder": {
     "description": "Esta pantalla estará disponible pronto.",

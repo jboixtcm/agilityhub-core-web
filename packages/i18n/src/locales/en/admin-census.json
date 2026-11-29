@@ -792,5 +792,16 @@
     "unchanged": "This is already the current login email.",
     "invalid": "Enter a valid email address.",
     "forbidden": "This account is also used outside the club: its login email cannot be changed from here."
+  },
+  "classRegister": {
+    "all": "All",
+    "from": "Start time from",
+    "to": "Start time to",
+    "weekday": "Day of the week",
+    "level": "Level",
+    "apply": "Apply filters",
+    "more": "View more",
+    "moreDog": "View more · {dog}",
+    "levelError": "Could not load the levels."
   }
 }

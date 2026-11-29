@@ -378,9 +378,8 @@ export function CalendarPage({
     [cat],
   );
   const instructorsOf = useCallback(
-    (ids: readonly string[]) =>
-      instructorNames(ids, cat?.instructors ?? [], t("admin-scheduling:support")),
-    [cat, t],
+    (ids: readonly string[]) => instructorNames(ids, cat?.instructors ?? []),
+    [cat],
   );
 
   const relativeOf = (startDate: string): Relative =>

@@ -33,7 +33,7 @@ import { ClassRegistrantsPanel } from "./ClassRegistrantsPanel";
 import { automaticDescription } from "./description";
 import { PlannedCourseSelect, useCoursesModule } from "./PlannedCourseSelect";
 import { isRestorable } from "./RestoreClassModal";
-import { instructorNames, planningStaffName, type PlanningCatalogs } from "./shared";
+import { instructorNames, type PlanningCatalogs } from "./shared";
 
 type ClassSessionPatch = components["schemas"]["ClassSessionPatchRequest"];
 
@@ -294,8 +294,7 @@ export function SelectedClassCard({
       .filter((level) => ids.includes(level.id))
       .map((level) => level.name)
       .join(", ") || t("admin-scheduling:calendar.selected.noLevels");
-  const staffNames = (ids: readonly string[]) =>
-    instructorNames(ids, catalogs.instructors, t("admin-scheduling:support"));
+  const staffNames = (ids: readonly string[]) => instructorNames(ids, catalogs.instructors);
   const preview = useMemo(
     () =>
       sameSet(chips.levelIds, session.levelIds) && (session.description ?? "") === ""
@@ -501,7 +500,7 @@ export function SelectedClassCard({
                 ) : null}
                 {instructorOptions.map((instructor) => (
                   <option key={instructor.id} value={instructor.id}>
-                    {planningStaffName(instructor, t("admin-scheduling:support"))}
+                    {instructor.shortName}
                   </option>
                 ))}
               </Select>
@@ -520,7 +519,7 @@ export function SelectedClassCard({
               }}
               options={instructorOptions.map((instructor) => ({
                 id: instructor.id,
-                label: planningStaffName(instructor, t("admin-scheduling:support")),
+                label: instructor.shortName,
               }))}
               selected={chips.instructorIds}
               summary={staffNames(chips.instructorIds)}
