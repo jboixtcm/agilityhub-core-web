@@ -342,7 +342,7 @@ export function AdminNavigation({
         },
         {
           href: "/reserves-classes",
-          icon: "day",
+          icon: "list",
           id: "class-bookings",
           label: t("shell:nav.classBookings"),
           roles: ["INSTRUCTOR", "ADMIN"],
