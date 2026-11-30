@@ -31,6 +31,8 @@ export function DogPhoto({
       ) : (
         <img
           alt={alt}
+          decoding="async"
+          loading={size === "small" ? "lazy" : "eager"}
           onError={() => {
             setFailed(src);
           }}

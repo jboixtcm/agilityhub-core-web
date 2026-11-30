@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 
 import type { components } from "../generated/schema";
 
+import { mockBookableActivities } from "./activity-handlers";
 import { activityState, endsAt, registrationResource } from "./fixtures/activities";
 import {
   bookableClasses,
@@ -354,7 +355,7 @@ export const bookingHandlers = [
     return HttpResponse.json({
       ...view,
       // S08 §6: the open activities of the dog's level (the app reads them from `/me/activities`).
-      activities: context.modules.includes("ACTIVITIES") ? [] : null,
+      activities: context.modules.includes("ACTIVITIES") ? mockBookableActivities(request) : null,
     });
   }),
   http.post("*/api/v1/seat-holds", async ({ request }) => {

@@ -68,7 +68,9 @@ export function HomePage({ client }: { client: ApiClient }) {
     );
   }, [accountId, client, clubId]);
   const quietBell = resend === "sent" || (resend !== undefined && resend.over === shownHome);
-  const activitiesEnabled = branding.modules.includes("ACTIVITIES");
+  const activitiesEnabled =
+    branding.modules.includes("ACTIVITIES") &&
+    shownHome?.reservations.some((row) => row.type === "ACTIVITY") === true;
   // S07 rows keep E4-W04's `ActivityReservationRow`: its registration comes from `mine[]`.
   const activities = useMeActivities(client, activitiesEnabled);
   const [notice, setNotice] = useState<PageNotice | undefined>(pageNotice);

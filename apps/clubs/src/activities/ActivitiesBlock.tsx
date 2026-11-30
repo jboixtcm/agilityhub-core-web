@@ -6,7 +6,15 @@ import { useTranslation } from "react-i18next";
 import "./activities.css";
 import { type ActivityRow, useMeActivities } from "./shared";
 
-function RowBadge({ row }: { row: ActivityRow }) {
+type BlockRow = Pick<
+  ActivityRow,
+  "id" | "title" | "startsAtLocal" | "freeSeats" | "rowState" | "waiting"
+> & {
+  startTime?: string | null;
+  endTime?: string | null;
+};
+
+function RowBadge({ row }: { row: BlockRow }) {
   const { t } = useTranslation("activities");
   switch (row.rowState) {
     case "OPEN":
@@ -39,7 +47,7 @@ function RowBadge({ row }: { row: ActivityRow }) {
  * hours are the row's `startTime`–`endTime` (R-07-13); without an end only the start (the
  * mockup's «9:00» row), and a `null` start prints none, so a date-only activity never reads «0:00».
  */
-export function ActivityBlockRow({ row }: { row: ActivityRow }) {
+export function ActivityBlockRow({ row }: { row: BlockRow }) {
   const formats = useClubFormats();
   const { t } = useTranslation("activities");
   const inert = row.rowState === "FULL" || row.rowState === "NOT_BOOKABLE";
@@ -51,8 +59,8 @@ export function ActivityBlockRow({ row }: { row: ActivityRow }) {
         {t("activities:block.separator")}
         {formats.formatActivityDate(
           row.startsAtLocal.slice(0, 10),
-          row.startTime,
-          row.endTime,
+          row.startTime ?? null,
+          row.endTime ?? null,
           "list",
         )}
       </span>
@@ -106,13 +114,19 @@ export function ActivitiesBlock({ client, dogId }: { client: ApiClient; dogId?: 
   if (activities.status === "loading") {
     return <Skeleton height="2.75rem" label={t("activities:block.loading")} />;
   }
-  if (activities.data.bookable.length === 0) return null;
+  return <BookableActivities rows={activities.data.bookable} />;
+}
+
+export function BookableActivities({ rows }: { rows: readonly BlockRow[] }) {
+  const { t } = useTranslation("activities");
+  const branding = useBranding();
+  if (!branding.modules.includes("ACTIVITIES") || rows.length === 0) return null;
   return (
     <section aria-labelledby="activities-block-title" className="activities-block">
       <h2 className="activities-block__title" id="activities-block-title">
         {t("activities:block.title")}
       </h2>
-      {activities.data.bookable.map((row) => (
+      {rows.map((row) => (
         <ActivityBlockRow key={row.id} row={row} />
       ))}
     </section>

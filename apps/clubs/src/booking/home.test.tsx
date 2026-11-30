@@ -49,6 +49,21 @@ async function renderHome(options: Parameters<typeof renderPage>[1] = {}) {
 }
 
 describe("screen 03 «Inici» (S08 §2, R-08-02, R-08-20, R-08-23)", () => {
+  it("skips the activity detail read when there is no activity in the member's reservations", async () => {
+    let extraReads = 0;
+    rewrite("/me/home", (body) => {
+      body.reservations = [];
+    });
+    server.use(
+      http.get("*/api/v1/me/activities", () => {
+        extraReads++;
+        return HttpResponse.json({ mine: [], bookable: [] });
+      }),
+    );
+    await renderPage(<HomePage client={apiClient()} />);
+    expect(await screen.findByRole("heading", { name: "Les meves reserves" })).toBeVisible();
+    expect(extraReads).toBe(0);
+  });
   it("the greeting and the bell, «Tots» last and pressed, the counters and the rows as the api delivers them", async () => {
     await renderApp("/inici");
     expect(await screen.findByRole("heading", { level: 1, name: "Hola, Laura!" })).toBeVisible();

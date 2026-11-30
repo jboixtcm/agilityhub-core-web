@@ -587,6 +587,28 @@ function promote(activity: StoredActivity) {
   }
 }
 
+function liveActivityRegistrations() {
+  const memberId = currentMemberId();
+  return activityState.registrations.filter(
+    (registration) =>
+      registration.member.id === memberId &&
+      (registration.state === "ACTIVE" || registration.state === "WAITLISTED"),
+  );
+}
+
+export function mockBookableActivities(request: Request, mine = liveActivityRegistrations()) {
+  const locale = readerLocale(request);
+  const waitlist = hasModule("WAITLIST");
+  return activityState.activities
+    .filter(
+      (activity) =>
+        registrationOpen(activity) &&
+        !mine.some((registration) => registration.activityId === activity.id),
+    )
+    .sort((left, right) => startsAt(left).localeCompare(startsAt(right)))
+    .map((activity) => activityRow(activity, locale, waitlist));
+}
+
 export const activityHandlers = [
   http.get("*/api/v1/activities", ({ request }) => {
     const disabled = moduleDisabled();
@@ -1119,21 +1141,8 @@ export const activityHandlers = [
     const disabled = moduleDisabled();
     if (disabled !== undefined) return disabled;
     const locale = readerLocale(request);
-    const memberId = currentMemberId();
-    const waitlist = hasModule("WAITLIST");
-    const mine = activityState.registrations.filter(
-      (registration) =>
-        registration.member.id === memberId &&
-        (registration.state === "ACTIVE" || registration.state === "WAITLISTED"),
-    );
-    const bookable = activityState.activities
-      .filter(
-        (activity) =>
-          registrationOpen(activity) &&
-          !mine.some((registration) => registration.activityId === activity.id),
-      )
-      .sort((left, right) => startsAt(left).localeCompare(startsAt(right)))
-      .map((activity) => activityRow(activity, locale, waitlist));
+    const mine = liveActivityRegistrations();
+    const bookable = mockBookableActivities(request, mine);
     return HttpResponse.json({
       bookable,
       mine: mine.flatMap((registration) => {

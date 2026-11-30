@@ -8611,12 +8611,18 @@ export interface components {
             period: string;
         };
         BookableActivity: {
+            endTime?: string | null;
             /** Format: int32 */
             freeSeats?: number | null;
             id: string;
+            /** @enum {string} */
+            rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE";
+            startTime?: string | null;
             /** @description Club-local date-time YYYY-MM-DDTHH:mm */
             startsAtLocal: string;
             title: string;
+            /** Format: int32 */
+            waiting: number;
         };
         BookableClass: {
             description: string;

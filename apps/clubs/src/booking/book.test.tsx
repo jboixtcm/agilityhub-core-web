@@ -36,6 +36,42 @@ async function renderBook(options: Parameters<typeof renderPage>[1] = {}) {
 }
 
 describe("T-08-37 screen 04 «Reservar»: every row state with its mockup badge (S08 §2, R-08-03)", () => {
+  it("renders the selected dog's activity rows from the booking response in a single read", async () => {
+    let extraReads = 0;
+    server.use(
+      http.get("*/api/v1/me/activities", () => {
+        extraReads++;
+        return HttpResponse.json({ mine: [], bookable: [] });
+      }),
+      http.get("*/api/v1/me/bookable-classes", async ({ request }) => {
+        const response = await getResponse(handlers, request);
+        if (response === undefined) throw new Error("Missing fixture");
+        const body = (await response.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          ...body,
+          activities: [
+            {
+              id: "league-one",
+              title: "Lliga de prova",
+              startsAtLocal: "2026-09-12T09:00",
+              startTime: "09:00",
+              endTime: "13:00",
+              rowState: "FULL_WAITLIST",
+              waiting: 2,
+              freeSeats: 0,
+            },
+          ],
+        });
+      }),
+    );
+    await renderBook();
+    expect(await screen.findByText("Lliga de prova")).toBeVisible();
+    expect(screen.getByText("Lliga de prova").closest("a")).toHaveAttribute(
+      "href",
+      "/activitats/league-one",
+    );
+    expect(extraReads).toBe(0);
+  });
   it("T-08-37 an empty pack without an expiry keeps the booking screen usable", async () => {
     server.use(
       http.get("*/api/v1/me/bookable-classes", async ({ request }) => {

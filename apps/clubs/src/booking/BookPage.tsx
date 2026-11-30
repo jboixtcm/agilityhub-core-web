@@ -16,7 +16,7 @@ import {
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ActivitiesBlock } from "../activities/ActivitiesBlock";
+import { ActivitiesBlock, BookableActivities } from "../activities/ActivitiesBlock";
 
 import "./booking.css";
 import { DogChips } from "./DogChips";
@@ -323,7 +323,12 @@ export function BookPage({ client }: { client: ApiClient }) {
         </p>
       ) : null}
       <p className="booking-screen__intro">{t("booking:intro")}</p>
-      <ActivitiesBlock client={client} dogId={dog.id} />
+      {Array.isArray(data.activities) &&
+      data.activities.every((row) => Object.hasOwn(row, "rowState")) ? (
+        <BookableActivities rows={data.activities} />
+      ) : (
+        <ActivitiesBlock client={client} dogId={dog.id} />
+      )}
       <section
         aria-busy={busy || undefined}
         aria-labelledby="booking-classes-title"
