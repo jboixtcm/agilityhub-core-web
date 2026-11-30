@@ -1040,7 +1040,7 @@ function ActivationPage({ authClient }: { authClient: AuthClient }) {
         {failure?.kind === "refused" ? <p role="alert">{failure.message}</p> : null}
         {failure?.kind === "unanswered" ? (
           <>
-            <p role="alert">{t("auth:access.serviceUnavailable")}</p>
+            <p role="alert">{t("common:serviceUnavailable")}</p>
             <Button
               disabled={pending}
               onClick={() => {
@@ -1182,7 +1182,7 @@ function AccessPage({ authClient }: { authClient: AuthClient }) {
       <main className="access-page">
         <Card className="access-card">
           <h1>{t("auth:admin.title")}</h1>
-          <p role="alert">{t("auth:access.serviceUnavailable")}</p>
+          <p role="alert">{t("common:serviceUnavailable")}</p>
           <Button
             disabled={pending !== null}
             onClick={() => {
@@ -1214,7 +1214,7 @@ function AccessPage({ authClient }: { authClient: AuthClient }) {
       setError(
         (await platformOnlyMessage(cause)) ??
           (isServiceUnavailable(cause)
-            ? t("auth:access.serviceUnavailable")
+            ? t("common:serviceUnavailable")
             : isApiError(cause, "INVALID_CREDENTIALS")
               ? t("auth:access.invalidCredentials")
               : t("auth:access.genericError")),
@@ -1239,7 +1239,7 @@ function AccessPage({ authClient }: { authClient: AuthClient }) {
       setError(
         t(
           isServiceUnavailable(cause)
-            ? "auth:access.serviceUnavailable"
+            ? "common:serviceUnavailable"
             : "auth:access.genericError",
         ),
       );

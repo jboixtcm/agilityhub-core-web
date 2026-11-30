@@ -125,7 +125,7 @@ function preferredLocale(): Locale | null {
 }
 
 function loginError(error: unknown, t: Translate): string {
-  if (isServiceUnavailable(error)) return t("auth:access.serviceUnavailable");
+  if (isServiceUnavailable(error)) return t("common:serviceUnavailable");
   if (isApiError(error, "INVALID_CREDENTIALS")) {
     return t("errors:INVALID_CREDENTIALS");
   }
@@ -158,7 +158,7 @@ function passwordError(error: unknown, t: Translate): string {
   if (isApiError(error, "PASSWORD_COMPROMISED")) {
     return t("errors:PASSWORD_COMPROMISED");
   }
-  if (isServiceUnavailable(error)) return t("auth:access.serviceUnavailable");
+  if (isServiceUnavailable(error)) return t("common:serviceUnavailable");
   if (isApiError(error, "INVALID_CREDENTIALS")) {
     return t("errors:INVALID_CREDENTIALS");
   }

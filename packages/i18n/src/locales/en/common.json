@@ -1,4 +1,5 @@
 {
+  "serviceUnavailable": "The service is currently unavailable. It may be undergoing maintenance. Please try again in a few minutes.",
   "format": {
     "activityDate": {
       "currentMonth": "{weekday} {day}",

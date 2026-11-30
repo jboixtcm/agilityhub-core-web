@@ -1,4 +1,5 @@
 {
+  "serviceUnavailable": "El servei no està disponible ara mateix. Pot estar en manteniment. Torna-ho a provar d’aquí a uns minuts.",
   "format": {
     "activityDate": {
       "currentMonth": "{weekday} {day}",

@@ -88,7 +88,7 @@ function RecentLoginForm({
               ? t("errors:RATE_LIMITED")
               : t(
                   isServiceUnavailable(cause)
-                    ? "auth:access.serviceUnavailable"
+                    ? "common:serviceUnavailable"
                     : "auth:access.genericError",
                 ),
       );
@@ -108,7 +108,7 @@ function RecentLoginForm({
           ? t("errors:RATE_LIMITED")
           : t(
               isServiceUnavailable(cause)
-                ? "auth:access.serviceUnavailable"
+                ? "common:serviceUnavailable"
                 : "auth:access.genericError",
             ),
       );

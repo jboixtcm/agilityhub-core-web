@@ -820,7 +820,7 @@ function accessError(
   club: string,
   t: ReturnType<typeof useTranslation>["t"],
 ): string {
-  if (isServiceUnavailable(error)) return t("auth:access.serviceUnavailable");
+  if (isServiceUnavailable(error)) return t("common:serviceUnavailable");
   if (isApiError(error, "INVALID_CREDENTIALS")) {
     return t("auth:access.invalidCredentials");
   }
@@ -986,7 +986,7 @@ export function AccessPage({
   if (handoffUnconfirmed) {
     return (
       <main className="auth-page auth-page--loading">
-        <p role="alert">{t("auth:access.serviceUnavailable")}</p>
+        <p role="alert">{t("common:serviceUnavailable")}</p>
         <Button
           onClick={() => {
             setPending("handoff");
@@ -1195,7 +1195,7 @@ function passwordError(error: unknown, t: ReturnType<typeof useTranslation>["t"]
   if (isApiError(error, "PASSWORD_COMPROMISED")) {
     return t("errors:PASSWORD_COMPROMISED");
   }
-  if (isServiceUnavailable(error)) return t("auth:access.serviceUnavailable");
+  if (isServiceUnavailable(error)) return t("common:serviceUnavailable");
   if (isApiError(error, "INVALID_CREDENTIALS")) {
     return t("errors:INVALID_CREDENTIALS");
   }
