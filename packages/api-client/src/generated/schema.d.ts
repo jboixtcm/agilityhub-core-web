@@ -19799,7 +19799,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description IMPERSONATION_DENIED */
+            /** @description IMPERSONATION_DENIED, RECENT_LOGIN_REQUIRED */
             403: {
                 headers: {
                     [name: string]: unknown;
