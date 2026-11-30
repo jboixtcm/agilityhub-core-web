@@ -834,6 +834,10 @@
           "label": "Text de teràpia"
         }
       },
+      "recurringCardEnabled": {
+        "help": "Permet assignar la targeta a les quotes mensuals durant l’alta. El pagament inicial es configura per separat.",
+        "label": "Targeta per a quotes mensuals durant l’alta"
+      },
       "cardEnabled": {
         "help": "Permet pagar amb targeta durant l’alta si Stripe està habilitat.",
         "label": "Targeta en les altes"

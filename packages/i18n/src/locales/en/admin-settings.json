@@ -834,6 +834,10 @@
           "label": "Therapy text"
         }
       },
+      "recurringCardEnabled": {
+        "help": "Allow a card to be assigned to monthly fees during signup. The initial payment is configured separately.",
+        "label": "Card for monthly fees at signup"
+      },
       "cardEnabled": {
         "help": "Allow card payments during signup when Stripe is enabled.",
         "label": "Card payments at signup"

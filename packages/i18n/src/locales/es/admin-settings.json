@@ -834,6 +834,10 @@
           "label": "Texto de terapia"
         }
       },
+      "recurringCardEnabled": {
+        "help": "Permite asignar la tarjeta a las cuotas mensuales durante el alta. El pago inicial se configura por separado.",
+        "label": "Tarjeta para cuotas mensuales durante el alta"
+      },
       "cardEnabled": {
         "help": "Permite pagar con tarjeta durante el alta si Stripe está habilitado.",
         "label": "Tarjeta en las altas"
