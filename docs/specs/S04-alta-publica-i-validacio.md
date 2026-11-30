@@ -409,7 +409,7 @@ Fils en paral·lel: **A** = WP-1 → WP-2 → WP-3 · **B** = WP-4 (des que WP-1
 - El pagament dels rebuts mensuals ofereix domiciliació (`SEPA_DD`) i efectiu (`MANUAL`) segons els proveïdors habilitats. El pagament inicial és independent: `CARD`, `BANK_TRANSFER` o `CASH`, exposats a `SignupConfig.initialPaymentMethods` i desats a `SignupSubmission.initialPaymentMethod`.
 - L’alta pública envia `payment.initialMethod`; l’alta d’un altre gos envia `initialPaymentMethod`. Els clients antics que no enviïn el camp mantenen el comportament anterior.
 - Només `CARD` amb import pendent inicia checkout. Transferència i efectiu mantenen els càrrecs `DUE` i mostren «Pagament pendent» en groc; «Pagament rebut» continua requerint confirmació real del proveïdor. La mensualitat no canvia en seleccionar el mètode inicial.
-- La transferència mostra les instruccions localitzades del proveïdor `MANUAL`; les dades bancàries no s’inclouen al codi de producte. Efectiu mostra «Coordini amb el club el pagament».
+- La transferència mostra les instruccions localitzades del proveïdor `MANUAL`; les dades bancàries no s’inclouen al codi de producte. Efectiu mostra «Coordina amb el club el pagament».
 - Els dos blocs de pagament tenen el mateix nivell visual. L’avís de vacunes queda sota el camp de cartilla i abans d’afegir un altre full.
 - La previsualització de la tarifa resol nom, condicions i etiqueta de preu en l’idioma seleccionat, amb retorn a l’idioma del club quan falta un text. No repeteix l’entrada al final de les condicions; això no altera l’import configurat.
 - `?lang=es` selecciona explícitament el castellà del formulari i la petició de configuració. Privacitat i autorització d’imatge es mantenen desmarcades inicialment.

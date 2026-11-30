@@ -2422,6 +2422,11 @@ function PaymentStep({
       ref={formRef}
     >
       <Progress current={step} label={t("signup:progress.payment")} total={totalSteps} />
+      {addDog && (
+        <p className="signup-note signup-note--neutral">
+          {t("signup:step4.additionalDog.account")}
+        </p>
+      )}
       {showCancellation ? (
         <p className="signup-message signup-message--warning" role="alert">
           {t("signup:payment.cancelled")}
@@ -2662,6 +2667,9 @@ function PaymentStep({
               {...invalidProps("signup-privacy", errors.privacy)}
               checked={draft.privacyAccepted}
               disabled={locked}
+              aria-describedby={
+                errors.privacy ? "signup-privacy-hint signup-privacy-error" : "signup-privacy-hint"
+              }
               id="signup-privacy"
               onChange={(event) => {
                 acceptConsent({ privacyAccepted: event.currentTarget.checked });
@@ -2672,6 +2680,7 @@ function PaymentStep({
               {t("signup:payment.privacyLink")}
             </a>
           </div>
+          <small id="signup-privacy-hint">{t("signup:payment.privacyHint")}</small>
           {errors.privacy === undefined ? null : (
             <p className="ah-form-field__error" id="signup-privacy-error" role="alert">
               {errors.privacy}
@@ -2681,6 +2690,7 @@ function PaymentStep({
             <Checkbox
               checked={draft.imageConsent}
               disabled={locked}
+              aria-describedby="signup-image-hint"
               id="signup-image-consent"
               onChange={(event) => {
                 acceptConsent({ imageConsent: event.currentTarget.checked });
@@ -2697,6 +2707,7 @@ function PaymentStep({
               {t("signup:payment.imageMeaning")}
             </button>
           </div>
+          <small id="signup-image-hint">{t("signup:payment.imageHint")}</small>
           {imageOpen ? (
             <aside className="signup-note signup-note--neutral">{imageConsentText}</aside>
           ) : null}

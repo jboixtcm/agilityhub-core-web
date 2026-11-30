@@ -1,7 +1,8 @@
-import { isApiError, type ApiClient } from "@agilityhub/api-client";
+import { isApiError, saveFile, type ApiClient } from "@agilityhub/api-client";
 import { useClubFormats } from "@agilityhub/i18n";
 import {
   Badge,
+  Button,
   Icon,
   type Tone,
   UniversalList,
@@ -155,6 +156,8 @@ export function ActivityRegistrantsPage({
   const { t } = useTranslation(["admin-activities", "census", "enums", "errors"]);
   const formats = useClubFormats();
   const listExport = useListExport(client);
+  const [sheetPending, setSheetPending] = useState(false);
+  const [sheetFailed, setSheetFailed] = useState(false);
   const [activity, setActivity] = useState<Activity>();
   const [state, setState] = useState(() => {
     const initial = readUniversalListState(window.location.search, {
@@ -424,6 +427,22 @@ export function ActivityRegistrantsPage({
       : isApiError(error)
         ? t(`errors:${error.code}`, { defaultValue: t("admin-activities:registrants.error") })
         : t("admin-activities:registrants.error");
+  const downloadSheet = async () => {
+    setSheetPending(true);
+    setSheetFailed(false);
+    try {
+      const { data } = await client.GET("/activities/{id}/league-sheet", {
+        params: { path: { id: activityId } },
+        parseAs: "blob",
+      });
+      if (data === undefined) throw new Error("Missing workbook");
+      saveFile(data, "lliga.xlsx");
+    } catch {
+      setSheetFailed(true);
+    } finally {
+      setSheetPending(false);
+    }
+  };
   const title = activity?.title ?? "";
 
   return (
@@ -441,6 +460,12 @@ export function ActivityRegistrantsPage({
       </a>
       <header className="activities-page__header">
         <h1>{t("admin-activities:registrants.title", { title })}</h1>
+        {!readOnly && activity?.type === "SOCIAL_LEAGUE" && (
+          <Button disabled={sheetPending} variant="secondary" onClick={() => void downloadSheet()}>
+            {t("admin-activities:registrants.leagueSheet")}
+          </Button>
+        )}
+        {sheetFailed && <p role="alert">{t("admin-activities:registrants.leagueFailed")}</p>}
       </header>
       <UniversalList<ActivityRegistrationListItem>
         // Only the admin's own filters: the core never echoes the path's `activityId` (S07 «Canvis»

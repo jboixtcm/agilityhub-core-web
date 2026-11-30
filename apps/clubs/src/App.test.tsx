@@ -1610,7 +1610,7 @@ describe("T-01-11 E4-W16 steps 1–2 (INC-15, INC-18, E47): «Entra com l'abonat
       { timeout: 3000 },
     );
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "No s'ha pogut completar l'accés. Torna-ho a provar.",
+      "El servei no està disponible ara mateix. Pot estar en manteniment. Torna-ho a provar d’aquí a uns minuts.",
     );
     expect(screen.queryByText("Aquest enllaç ja no és vàlid")).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
@@ -1654,7 +1654,8 @@ describe("T-01-11 E4-W16 steps 1–2 (INC-15, INC-18, E47): «Entra com l'abonat
   }
 
   const HANDOFF_GRANT = "urn:agilityhub:grant:handoff";
-  const RETRY_MESSAGE = "No s'ha pogut completar l'accés. Torna-ho a provar.";
+  const RETRY_MESSAGE =
+    "El servei no està disponible ara mateix. Pot estar en manteniment. Torna-ho a provar d’aquí a uns minuts.";
 
   /** `/oauth2/token` answers the handoff grant with `answer` while `failing()`; the rest as usual. */
   function failHandoffGrant(answer: () => Response, failing: () => boolean = () => true) {

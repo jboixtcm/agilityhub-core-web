@@ -186,6 +186,8 @@
     "deleteTitle": "Do you want to delete the activity?"
   },
   "registrants": {
+    "leagueSheet": "League score sheet (Excel)",
+    "leagueFailed": "The sheet could not be downloaded. Please try again.",
     "title": "Registrants — {title}",
     "back": "Back to the activity",
     "caption": "Activity registrants",

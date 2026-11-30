@@ -103,6 +103,7 @@
     "previewHelp": "Previsión de la última simulación. Consultarla no genera recibos ni realiza cobros. Si cambian los datos de facturación, volver a simular el mes.",
     "previewSearch": "Buscar por abonado o concepto",
     "previewCount": "{count} recibos previstos",
+    "previewDogs": "Perros activos",
     "previewLines": "Conceptos",
     "previewPrevious": "Anterior",
     "previewNext": "Siguiente"

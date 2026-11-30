@@ -103,6 +103,7 @@
     "previewHelp": "Previsió de la darrera simulació. Consultar-la no genera rebuts ni fa cap cobrament. Si canvies dades de facturació, torna a simular el mes.",
     "previewSearch": "Cerca per abonat o concepte",
     "previewCount": "{count} rebuts previstos",
+    "previewDogs": "Gossos actius",
     "previewLines": "Conceptes",
     "previewPrevious": "Anterior",
     "previewNext": "Següent"

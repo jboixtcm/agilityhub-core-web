@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { DisputeMark } from "../billing/DisputeMark";
 import { clubToday } from "../billing/shared";
 
+import { ManualPaymentModal, canAdjustPayment } from "./ManualPaymentModal";
 import { PackConsumptionCorrection } from "./PackConsumptionCorrection";
 import { isRefundable, UpfrontRefundModal } from "./UpfrontRefundModal";
 
@@ -78,6 +79,7 @@ export function MemberBillingBlock({
   const [adjusting, setAdjusting] = useState<Pack>();
   const [correcting, setCorrecting] = useState<Pack>();
   // PAY-05: the card payment being refunded, and the request's outcome under the list.
+  const [manualPayment, setManualPayment] = useState<Upfront>();
   const [refunding, setRefunding] = useState<Upfront>();
   const [refundRequested, setRefundRequested] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -292,6 +294,16 @@ export function MemberBillingBlock({
                   </span>
                   <Badge>{t(`enums:upfrontStatus.${payment.status}`)}</Badge>
                 </span>
+                {!readOnly && canAdjustPayment(payment) && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setManualPayment(payment);
+                    }}
+                  >
+                    {t("admin-census:member.billing.managePayment")}
+                  </Button>
+                )}
                 {readOnly || !isRefundable(payment) ? null : (
                   <Button
                     aria-label={t("admin-census:member.billing.refund.actionFor", {
@@ -386,6 +398,21 @@ export function MemberBillingBlock({
             onPackAdjusted?.();
           }}
           pack={correcting}
+        />
+      )}
+      {manualPayment !== undefined && (
+        <ManualPaymentModal
+          client={client}
+          payment={manualPayment}
+          memberName={memberName}
+          onClose={() => {
+            setManualPayment(undefined);
+          }}
+          onSaved={() => {
+            setManualPayment(undefined);
+            setReload((value) => value + 1);
+            onPackAdjusted?.();
+          }}
         />
       )}
       {refunding === undefined ? null : (

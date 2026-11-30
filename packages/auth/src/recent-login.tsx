@@ -1,4 +1,4 @@
-import { isApiError } from "@agilityhub/api-client";
+import { isApiError, isServiceUnavailable } from "@agilityhub/api-client";
 import { Button, FormField, Modal, PasswordInput } from "@agilityhub/ui";
 import { type SyntheticEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -86,7 +86,11 @@ function RecentLoginForm({
             ? t("errors:LOGIN_LOCKED")
             : isApiError(cause, "RATE_LIMITED")
               ? t("errors:RATE_LIMITED")
-              : t("auth:access.genericError"),
+              : t(
+                  isServiceUnavailable(cause)
+                    ? "auth:access.serviceUnavailable"
+                    : "auth:access.genericError",
+                ),
       );
     }
   };
@@ -102,7 +106,11 @@ function RecentLoginForm({
       setError(
         isApiError(cause, "RATE_LIMITED")
           ? t("errors:RATE_LIMITED")
-          : t("auth:access.genericError"),
+          : t(
+              isServiceUnavailable(cause)
+                ? "auth:access.serviceUnavailable"
+                : "auth:access.genericError",
+            ),
       );
     } finally {
       setPending(false);

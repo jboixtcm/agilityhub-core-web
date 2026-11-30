@@ -113,6 +113,8 @@
     "entryLine": "Entrada (1 perro)",
     "chooseStart": "Cuota mensual — elige cuándo quieres empezar:",
     "privacy": "Acepto la política de privacidad",
+    "privacyHint": "(imprescindible)",
+    "imageHint": "(nos facilitaréis la gestión si lo aceptáis)",
     "privacyLink": "Puedes consultarla aquí",
     "imageUse": "Autorizo el uso de mi imagen",
     "imageMeaning": "¿qué significa?",
@@ -129,7 +131,7 @@
       "BANK_TRANSFER": "Transferencia",
       "CASH": "Efectivo"
     },
-    "cashInitial": "Coordine con el club el pago"
+    "cashInitial": "Coordina con el club el pago"
   },
   "step4": {
     "firstMonth": {
@@ -139,6 +141,7 @@
       "nextMonthFull": "Alta el {date} (mes completo)"
     },
     "additionalDog": {
+      "account": "Estás añadiendo un perro a tu abono. Para dar de alta a otra persona, cierra la sesión e inicia una nueva alta con sus datos.",
       "today": "Alta hoy, {date} (cuota adicional de este mes)",
       "nextMonth": "Alta el {date} (ahora solo la entrada)"
     },

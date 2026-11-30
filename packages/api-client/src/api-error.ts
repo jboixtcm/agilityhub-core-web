@@ -69,6 +69,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isServiceUnavailable(error: unknown): boolean {
+  return isApiError(error) && (error.status === 0 || error.status >= 500);
+}
+
 export function isApiError(error: unknown, code?: string): error is ApiError {
   return error instanceof ApiError && (code === undefined || error.code === code);
 }

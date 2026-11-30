@@ -871,7 +871,8 @@ describe("E11-W08 step 2 (S01 R-01-02, S17 §2 «Entrada», ruling E157): the co
 });
 
 describe("E4-W18 step 2 (review #3): the back office's handoff is the caller's own session", () => {
-  const RETRY_MESSAGE = "No s'ha pogut completar l'accés. Torna-ho a provar.";
+  const RETRY_MESSAGE =
+    "El servei no està disponible ara mateix. Pot estar en manteniment. Torna-ho a provar d’aquí a uns minuts.";
   const REFUSED_MESSAGE = "Aquest accés al backoffice no és vàlid o ha caducat.";
   const HANDOFF_GRANT = "urn:agilityhub:grant:handoff";
 

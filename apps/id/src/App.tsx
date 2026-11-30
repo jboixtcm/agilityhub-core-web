@@ -1,4 +1,4 @@
-import { isApiError } from "@agilityhub/api-client";
+import { isApiError, isServiceUnavailable } from "@agilityhub/api-client";
 import { type AccountSession, type AuthClient, useSession } from "@agilityhub/auth";
 import { LOCALE_STORAGE_KEY, productLocales, type Locale } from "@agilityhub/i18n";
 import { Badge, Button, Card, Icon, Input, Modal, PasswordInput, Select } from "@agilityhub/ui";
@@ -125,6 +125,7 @@ function preferredLocale(): Locale | null {
 }
 
 function loginError(error: unknown, t: Translate): string {
+  if (isServiceUnavailable(error)) return t("auth:access.serviceUnavailable");
   if (isApiError(error, "INVALID_CREDENTIALS")) {
     return t("errors:INVALID_CREDENTIALS");
   }
@@ -157,6 +158,7 @@ function passwordError(error: unknown, t: Translate): string {
   if (isApiError(error, "PASSWORD_COMPROMISED")) {
     return t("errors:PASSWORD_COMPROMISED");
   }
+  if (isServiceUnavailable(error)) return t("auth:access.serviceUnavailable");
   if (isApiError(error, "INVALID_CREDENTIALS")) {
     return t("errors:INVALID_CREDENTIALS");
   }

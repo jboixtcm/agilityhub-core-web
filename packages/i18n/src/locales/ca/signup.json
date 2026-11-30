@@ -113,6 +113,8 @@
     "entryLine": "Entrada (1 gos)",
     "chooseStart": "Quota mensual — tria quan vols començar:",
     "privacy": "Accepto la política de privacitat",
+    "privacyHint": "(imprescindible)",
+    "imageHint": "(ens facilitareu la gestió si ho accepteu)",
     "privacyLink": "Pots consultar-la aquí",
     "imageUse": "Autoritzo l'ús de la meva imatge",
     "imageMeaning": "què vol dir?",
@@ -129,7 +131,7 @@
       "BANK_TRANSFER": "Transferència",
       "CASH": "Efectiu"
     },
-    "cashInitial": "Coordini amb el club el pagament"
+    "cashInitial": "Coordina amb el club el pagament"
   },
   "step4": {
     "firstMonth": {
@@ -139,6 +141,7 @@
       "nextMonthFull": "Alta l’{date} (mes complet)"
     },
     "additionalDog": {
+      "account": "Estàs afegint un gos al teu abonament. Per fer una alta a nom d’una altra persona, tanca la sessió i comença una alta nova amb les seves dades.",
       "today": "Alta avui, {date} (quota addicional d'aquest mes)",
       "nextMonth": "Alta l’{date} (ara només l'entrada)"
     },

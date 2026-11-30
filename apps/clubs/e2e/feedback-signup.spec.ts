@@ -74,7 +74,7 @@ for (const width of [375, 1280]) {
     await expect(page.getByLabel("Accepto la política de privacitat")).not.toBeChecked();
     await expect(page.getByLabel("Autoritzo l'ús de la meva imatge")).not.toBeChecked();
     await initial.getByRole("button", { name: "Efectiu" }).click();
-    await expect(page.getByText("Coordini amb el club el pagament")).toBeVisible();
+    await expect(page.getByText("Coordina amb el club el pagament")).toBeVisible();
     await expect(page.getByLabel("IBAN")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,

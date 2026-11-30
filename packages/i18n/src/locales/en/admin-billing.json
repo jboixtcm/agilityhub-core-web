@@ -103,6 +103,7 @@
     "previewHelp": "Forecast from the latest simulation. Viewing it does not issue invoices or collect payments. Run the simulation again after changing billing information.",
     "previewSearch": "Search by member or item",
     "previewCount": "{count} planned invoices",
+    "previewDogs": "Active dogs",
     "previewLines": "Items",
     "previewPrevious": "Previous",
     "previewNext": "Next"

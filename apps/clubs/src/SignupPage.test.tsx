@@ -1552,7 +1552,10 @@ describe("M2 api errors land on their field and step (§2, CATALEG_ERRORS)", () 
         });
         if (!focus.startsWith("Selecciona")) {
           const describedBy = field.getAttribute("aria-describedby") ?? "";
-          expect(window.document.getElementById(describedBy)).toHaveTextContent(text);
+          const descriptions = describedBy
+            .split(/\s+/u)
+            .map((id) => window.document.getElementById(id)?.textContent ?? "");
+          expect(descriptions.join(" ")).toContain(text);
         }
       } else if (code !== "SIGNUP_CLOSED") {
         await waitFor(() => {

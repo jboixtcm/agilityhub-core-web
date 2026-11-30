@@ -4,6 +4,7 @@ export {
   apiFieldErrors,
   isApiError,
   isInProgress,
+  isServiceUnavailable,
 } from "./api-error";
 export {
   type AttendanceSaveRequest,

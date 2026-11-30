@@ -493,6 +493,7 @@ export function buildSimulation(
     const lines = linesOf(world, member, period);
     const total = receiptTotal(lines);
     return {
+      dogNames: [],
       lines,
       memberId: member.id,
       memberName: member.fullName,

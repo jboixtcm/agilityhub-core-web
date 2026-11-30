@@ -186,6 +186,8 @@
     "deleteTitle": "Vols eliminar l'activitat?"
   },
   "registrants": {
+    "leagueSheet": "Full d’anotació de la lliga (Excel)",
+    "leagueFailed": "No s’ha pogut descarregar el full. Torna-ho a provar.",
     "title": "Inscrits — {title}",
     "back": "Torna a l'activitat",
     "caption": "Inscrits de l'activitat",

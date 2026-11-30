@@ -113,6 +113,8 @@
     "entryLine": "Joining fee (1 dog)",
     "chooseStart": "Monthly fee — choose when you want to start:",
     "privacy": "I accept the privacy policy",
+    "privacyHint": "(required)",
+    "imageHint": "(agreeing helps us manage club activities)",
     "privacyLink": "Read it here",
     "imageUse": "I authorize use of my image",
     "imageMeaning": "what does this mean?",
@@ -139,6 +141,7 @@
       "nextMonthFull": "Start on {date} (full month)"
     },
     "additionalDog": {
+      "account": "You are adding a dog to your existing membership. To register another person, sign out and start a new registration with their details.",
       "today": "Start today, {date} (this month's additional fee)",
       "nextMonth": "Start on {date} (joining fee only for now)"
     },

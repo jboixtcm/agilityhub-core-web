@@ -227,6 +227,7 @@ describe("T-12-07 saved simulation forecast", () => {
     if (month?.simulation == null) throw new Error("Missing simulation fixture");
     const invoicesPreview = Array.from({ length: 21 }, (_, index) => ({
       memberId: `preview-${String(index)}`,
+      dogNames: ["Duna", "Roc"],
       memberName: `Alumne previst ${String(index).padStart(2, "0")}`,
       paymentMethodType: "SEPA_DD",
       total: { amountMinor: 6000, currency: "EUR" },

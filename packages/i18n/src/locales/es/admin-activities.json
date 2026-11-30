@@ -186,6 +186,8 @@
     "deleteTitle": "¿Quieres eliminar la actividad?"
   },
   "registrants": {
+    "leagueSheet": "Hoja de anotación de la liga (Excel)",
+    "leagueFailed": "No se ha podido descargar la hoja. Vuelve a intentarlo.",
     "title": "Inscritos — {title}",
     "back": "Volver a la actividad",
     "caption": "Inscritos de la actividad",

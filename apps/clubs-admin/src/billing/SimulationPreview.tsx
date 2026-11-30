@@ -12,9 +12,11 @@ export function SimulationPreview({ items }: { items: components["schemas"]["Inv
   const [page, setPage] = useState(0);
   const query = search.trim().toLocaleLowerCase();
   const rows = items.filter((item) =>
-    [item.memberName, ...item.lines.map((line) => line.description)].some((value) =>
-      value.toLocaleLowerCase().includes(query),
-    ),
+    [
+      item.memberName,
+      ...(Array.isArray(item.dogNames) ? item.dogNames : []),
+      ...item.lines.map((line) => line.description),
+    ].some((value) => value.toLocaleLowerCase().includes(query)),
   );
   const pages = Math.max(1, Math.ceil(rows.length / 20));
   const current = Math.min(page, pages - 1);
@@ -41,6 +43,7 @@ export function SimulationPreview({ items }: { items: components["schemas"]["Inv
             <thead>
               <tr>
                 <th scope="col">{t("admin-billing:list.columns.member")}</th>
+                <th scope="col">{t("admin-billing:simulation.previewDogs")}</th>
                 <th scope="col">{t("admin-billing:list.columns.paymentMethodType")}</th>
                 <th scope="col">{t("admin-billing:list.columns.total")}</th>
                 <th scope="col">{t("admin-billing:simulation.previewLines")}</th>
@@ -52,6 +55,7 @@ export function SimulationPreview({ items }: { items: components["schemas"]["Inv
                   <td>
                     <a href={`/abonats/${encodeURIComponent(item.memberId)}`}>{item.memberName}</a>
                   </td>
+                  <td>{(Array.isArray(item.dogNames) && item.dogNames.join(", ")) || "—"}</td>
                   <td>{t(`enums:paymentMethodType.${item.paymentMethodType}`)}</td>
                   <td>{formats.formatMoneyMinor(item.total)}</td>
                   <td>
