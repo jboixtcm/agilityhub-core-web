@@ -3,16 +3,14 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
-import { renderApp, setupBookingWorld } from "./test-utils";
+import { availableClassSelector, renderApp, setupBookingWorld } from "./test-utils";
 
 setupBookingWorld();
 
 async function openSwapConfirmation(scenario: "bookingLimit" | "bookingLimitDone") {
   await renderApp("/reservar", { scenario });
   await screen.findByRole("heading", { name: "Classes" });
-  const row = document.querySelectorAll<HTMLElement>(
-    '.class-row:not([data-bookable-state="RESERVED"]):not([data-bookable-state="PAYMENT_PENDING"])',
-  )[3];
+  const row = document.querySelectorAll<HTMLElement>(availableClassSelector)[3];
   fireEvent.click(within(row ?? document.body).getByRole("button"));
   await screen.findByRole("heading", { name: "Confirmar reserva" });
 }

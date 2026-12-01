@@ -65,7 +65,9 @@ function rowBadge(
   t: Translate,
   money: (amount: { amountMinor: number; currency: string }) => string,
 ): { content: ReactNode; label?: string; tone: Tone } | undefined {
-  if ("bookingId" in row) {
+  if ("detailsHref" in row) {
+    if (row.state === "WAITLISTED")
+      return { content: t("enums:reservationState.WAITLISTED"), tone: "warning" };
     return row.state === "PAYMENT_PENDING"
       ? { content: t("enums:reservationState.PAYMENT_PENDING"), tone: "warning" }
       : { content: t("booking:list.reserved"), tone: "info" };
@@ -244,7 +246,7 @@ export function BookPage({ client }: { client: ApiClient }) {
       setJoinError(errorText(t, cause));
     } finally {
       setPending(undefined);
-      // The joined row leaves the list (R-08-04); a refusal may have changed the row too.
+      // Refresh both the waiting entry and the remaining places after a join or refusal.
       view.refetch(true);
     }
   };
@@ -343,8 +345,8 @@ export function BookPage({ client }: { client: ApiClient }) {
           data.classes.map((row) => {
             const start = localParts(row.startsAtLocal);
             const badge = rowBadge(row, t, formats.formatMoneyMinor);
-            const reserved = "bookingId" in row;
-            const canTap = reserved || actionable(row, blocked);
+            const existing = "detailsHref" in row;
+            const canTap = existing || actionable(row, blocked);
             const content = (
               <>
                 <span
@@ -389,11 +391,11 @@ export function BookPage({ client }: { client: ApiClient }) {
                 data-class-id={row.id}
                 key={row.id}
               >
-                {reserved ? (
+                {existing ? (
                   <a
                     aria-disabled={busy || undefined}
                     className="class-row__body"
-                    href={`/reserves/${encodeURIComponent(row.bookingId)}`}
+                    href={row.detailsHref}
                     onClick={(event) => {
                       if (busy) event.preventDefault();
                     }}
@@ -417,6 +419,11 @@ export function BookPage({ client }: { client: ApiClient }) {
                     {content}
                   </div>
                 )}
+                {"waitlistHref" in row && row.waitlistHref ? (
+                  <a className="class-row__body" href={row.waitlistHref}>
+                    <Badge tone="warning">{t("enums:reservationState.WAITLISTED")}</Badge>
+                  </a>
+                ) : null}
               </Card>
             );
           })

@@ -111,7 +111,10 @@ test.describe("E5-W01 S08 member flow against MSW (03, 04, 06/29, 07)", () => {
     await shot(page, "03-inici-375.png");
     await openReserve(page);
     await expect(page.getByText("Pack 10 — amb la Duna")).toBeVisible();
-    await expect(page.locator(".class-row")).toHaveCount(7);
+    await expect(page.locator(".class-row")).toHaveCount(8);
+    await expect(
+      page.locator('.class-row[data-bookable-state="WAITLISTED"]').getByRole("link"),
+    ).toHaveAttribute("href", "/espera/waitlist-duna-thu6");
     await expect(
       page.locator('.class-row[data-bookable-state="WAITLIST_FULL"]').getByRole("button"),
     ).toHaveCount(0);
@@ -122,6 +125,9 @@ test.describe("E5-W01 S08 member flow against MSW (03, 04, 06/29, 07)", () => {
     );
     await expect(page.getByText("Límit setmanal")).toHaveCount(0);
     await shot(page, "04-reservar-375.png");
+    await page.locator('.class-row[data-bookable-state="WAITLISTED"]').getByRole("link").click();
+    await expect(page).toHaveURL(/\/espera\/waitlist-duna-thu6$/u);
+    await expect(page.getByRole("button", { name: /SURT DE LA LLISTA/u })).toBeVisible();
   });
 
   test("29 normal: the held seat for 60 s, the confirmation with the calendar links, then 07", async ({

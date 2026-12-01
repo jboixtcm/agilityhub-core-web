@@ -957,6 +957,27 @@ export function bookableClasses(
     activities: null,
     bookingBlock:
       selected.id === BOOKING_DOG_IDS.toby ? { reason: "rebut de juliol pendent" } : null,
+    waitlistedClasses: waitlist
+      ? bookingState.entries.flatMap((entry) => {
+          const session = findClass(entry.classSessionId);
+          if (
+            entry.dogId !== selected.id ||
+            !isLive(entry) ||
+            !session ||
+            Date.parse(localInstant(session.startsAtLocal)) <= options.now
+          )
+            return [];
+          return [
+            {
+              id: session.id,
+              waitlistEntryId: entry.id,
+              description: session.description,
+              startsAtLocal: session.startsAtLocal,
+              ringColor: ringColor(session.ringName),
+            },
+          ];
+        })
+      : [],
     classes,
     dog: {
       id: selected.id,

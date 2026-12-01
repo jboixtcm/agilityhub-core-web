@@ -8616,7 +8616,7 @@ export interface components {
             freeSeats?: number | null;
             id: string;
             /** @enum {string} */
-            rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE";
+            rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE" | "WAITLISTED" | "REGISTERED";
             startTime?: string | null;
             /** @description Club-local date-time YYYY-MM-DDTHH:mm */
             startsAtLocal: string;
@@ -8673,6 +8673,8 @@ export interface components {
             pack?: components["schemas"]["PackCard"] | null;
             /** @description Only with SINGLE_CLASS and a SINGLE_CLASS plan */
             singleClass?: components["schemas"]["SingleClassTerms"] | null;
+            /** @description Selected dog's upcoming live waiting entries, including notified offers. Only with WAITLIST. */
+            waitlistedClasses?: components["schemas"]["WaitlistedClass"][];
         };
         BookableDog: {
             id: string;
@@ -17549,6 +17551,14 @@ export interface components {
         WaitlistLimitDetails: {
             /** @enum {string} */
             scope: "CLASS" | "DOG_WEEK";
+        };
+        WaitlistedClass: {
+            description: string;
+            id: string;
+            ringColor?: string | null;
+            /** @description Club-local date-time YYYY-MM-DDTHH:mm */
+            startsAtLocal: string;
+            waitlistEntryId: string;
         };
         Week: {
             /** Format: date */

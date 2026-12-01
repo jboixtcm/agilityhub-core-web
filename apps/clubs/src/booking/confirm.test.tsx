@@ -6,7 +6,14 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
 import { ConfirmPage } from "./ConfirmPage";
-import { apiClient, canic, renderApp, renderPage, setupBookingWorld } from "./test-utils";
+import {
+  availableClassSelector,
+  apiClient,
+  canic,
+  renderApp,
+  renderPage,
+  setupBookingWorld,
+} from "./test-utils";
 
 setupBookingWorld();
 
@@ -43,9 +50,7 @@ function recordWrites(): Recorded[] {
 }
 
 const classRow = (index: number) =>
-  document.querySelectorAll<HTMLElement>(
-    '.class-row:not([data-bookable-state="RESERVED"]):not([data-bookable-state="PAYMENT_PENDING"])',
-  )[index];
+  document.querySelectorAll<HTMLElement>(availableClassSelector)[index];
 
 /** 04 in the app, then a tap on the row at `index` (0-based, as the mockup's list). */
 async function tapRow(index: number, options: Parameters<typeof renderApp>[1] = {}) {

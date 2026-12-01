@@ -5,16 +5,20 @@ import { getResponse, http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
 import { BookPage } from "./BookPage";
-import { apiClient, canic, renderApp, renderPage, setupBookingWorld, without } from "./test-utils";
+import {
+  availableClassSelector,
+  apiClient,
+  canic,
+  renderApp,
+  renderPage,
+  setupBookingWorld,
+  without,
+} from "./test-utils";
 
 setupBookingWorld();
 
 // These original cases exercise the available-class states. Reserved rows have separate coverage.
-const rows = () => [
-  ...document.querySelectorAll<HTMLElement>(
-    '.class-row:not([data-bookable-state="RESERVED"]):not([data-bookable-state="PAYMENT_PENDING"])',
-  ),
-];
+const rows = () => [...document.querySelectorAll<HTMLElement>(availableClassSelector)];
 const clean = (value: string | null | undefined) => (value ?? "").replace(/\s+/gu, " ").trim();
 
 /** «{date · time · description} | {visible badge}[ | {screen-reader badge}]» of a 04 row. */
@@ -56,7 +60,7 @@ describe("T-08-37 screen 04 «Reservar»: every row state with its mockup badge 
               startsAtLocal: "2026-09-12T09:00",
               startTime: "09:00",
               endTime: "13:00",
-              rowState: "FULL_WAITLIST",
+              rowState: "WAITLISTED",
               waiting: 2,
               freeSeats: 0,
             },
@@ -69,6 +73,9 @@ describe("T-08-37 screen 04 «Reservar»: every row state with its mockup badge 
     expect(screen.getByText("Lliga de prova").closest("a")).toHaveAttribute(
       "href",
       "/activitats/league-one",
+    );
+    expect(screen.getByRole("link", { name: /Lliga de prova/u })).toHaveTextContent(
+      "en llista d'espera",
     );
     expect(extraReads).toBe(0);
   });
@@ -333,7 +340,7 @@ describe("T-08-37 screen 04 «Reservar»: every row state with its mockup badge 
     expect(text(rows()[0] ?? document.body)).toBe("dc 5 · 18:50 · B+C | 2 places · 1.200 ¥");
   });
 
-  it("WAITLIST_OPEN asks first, joins with the selected dog, then the row leaves the list with «Ets a la llista d'espera»", async () => {
+  it("WAITLIST_OPEN asks first, joins with the selected dog, then the row links to the waiting entry with «Ets a la llista d'espera»", async () => {
     const joins: unknown[] = [];
     server.use(
       http.post("*/api/v1/waitlist-entries", async ({ request }) => {
@@ -351,10 +358,19 @@ describe("T-08-37 screen 04 «Reservar»: every row state with its mockup badge 
     await waitFor(() => {
       expect(rows()).toHaveLength(5);
     });
+    const joined = document.querySelector<HTMLElement>(
+      '[data-class-id="class-2026-08-06-2000-cd"]',
+    );
+    if (!joined) throw new Error("Missing joined class");
+    expect(within(joined).getByRole("link", { name: /en llista d.espera/u })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/espera\//u),
+    );
+    expect(within(joined).queryByRole("button")).toBeNull();
     expect(joins).toEqual([{ classSessionId: "class-2026-08-06-2000-cd", dogId: "dog-duna" }]);
   });
 
-  it("E7-W06 step 3 (E7-W05 review #2): a join whose reload fails shows 04's error with a retry, never the joined row next to the notice; the retry reads the list again without it", async () => {
+  it("E7-W06 step 3 (E7-W05 review #2): a join whose reload fails shows 04's error with a retry, never the joined row next to the notice; the retry shows its waiting entry", async () => {
     let reads = 0;
     let failing = true;
     server.use(
@@ -378,7 +394,10 @@ describe("T-08-37 screen 04 «Reservar»: every row state with its mockup badge 
     await waitFor(() => {
       expect(rows()).toHaveLength(5);
     });
-    expect(document.querySelector('[data-class-id="class-2026-08-06-2000-cd"]')).toBeNull();
+    expect(document.querySelector('[data-class-id="class-2026-08-06-2000-cd"]')).toHaveAttribute(
+      "data-bookable-state",
+      "WAITLISTED",
+    );
   });
 
   it("a refused join keeps its message inside the dialog (409 WAITLIST_LIMIT)", async () => {

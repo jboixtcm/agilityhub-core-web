@@ -30,6 +30,9 @@ export const canic: Branding = {
   theme: { ...brandingCanicFixture.theme, mode: "dark" },
 };
 
+export const availableClassSelector =
+  '.class-row:not([data-bookable-state="RESERVED"]):not([data-bookable-state="PAYMENT_PENDING"]):not([data-bookable-state="WAITLISTED"])';
+
 export const without = (module: string) => canic.modules.filter((item) => item !== module);
 
 const pendingRequests = new Set<Promise<Response>>();

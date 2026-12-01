@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { canic, renderApp, setupBookingWorld, without } from "./test-utils";
+import { availableClassSelector, canic, renderApp, setupBookingWorld, without } from "./test-utils";
 
 setupBookingWorld();
 
@@ -160,9 +160,7 @@ describe("T-08-39 screen 07: the booking, who booked it, and its cancellation (R
     // The mock's swap (bookingLimit, mockup 06) cancels Friday 7 in time, as R-08-09.
     await renderApp("/reservar", { scenario: "bookingLimit" });
     await screen.findByRole("heading", { name: "Classes" });
-    const limitRow = document.querySelectorAll<HTMLElement>(
-      '.class-row:not([data-bookable-state="RESERVED"]):not([data-bookable-state="PAYMENT_PENDING"])',
-    )[3];
+    const limitRow = document.querySelectorAll<HTMLElement>(availableClassSelector)[3];
     fireEvent.click(within(limitRow ?? document.body).getByRole("button"));
     fireEvent.click(await screen.findByRole("radio", { name: /^Divendres 7/u }));
     fireEvent.click(

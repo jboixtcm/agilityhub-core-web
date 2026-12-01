@@ -15,14 +15,11 @@ export type ReservationRowData = components["schemas"]["ReservationRow"];
 export type BookableClasses = components["schemas"]["BookableClasses"];
 export type BookableClass = components["schemas"]["BookableClass"];
 /** Presentation rows combine two existing API contracts; no new server state is implied. */
-export type ReservedClass = Pick<
-  BookableClass,
-  "id" | "startsAtLocal" | "description" | "ringColor"
-> & {
-  bookingId: string;
-  state: "RESERVED" | "PAYMENT_PENDING";
+type ExistingClass = Pick<BookableClass, "id" | "startsAtLocal" | "description" | "ringColor"> & {
+  detailsHref: string;
+  state: "RESERVED" | "PAYMENT_PENDING" | "WAITLISTED";
 };
-export type BookingListClass = BookableClass | ReservedClass;
+export type BookingListClass = (BookableClass & { waitlistHref?: string }) | ExistingClass;
 
 export type BookableDog = components["schemas"]["BookableDog"];
 export type SeatHoldResponse = components["schemas"]["SeatHoldResponse"];
@@ -211,7 +208,7 @@ export function useBookableClasses(client: ApiClient, dogId: string | null, time
       }),
     ]);
     const data = required(available.data);
-    const reservations: ReservedClass[] = required(booked.data)
+    const reservations: ExistingClass[] = required(booked.data)
       .items.filter(
         (booking) =>
           booking.dogId === data.dog.id &&
@@ -220,7 +217,7 @@ export function useBookableClasses(client: ApiClient, dogId: string | null, time
       )
       .map((booking) => ({
         id: booking.classSessionId,
-        bookingId: booking.id,
+        detailsHref: `/reserves/${encodeURIComponent(booking.id)}`,
         startsAtLocal: booking.classSession.startsAtLocal,
         description: booking.classSession.description,
         ringColor: booking.classSession.ringColor ?? null,
@@ -228,10 +225,30 @@ export function useBookableClasses(client: ApiClient, dogId: string | null, time
       }));
     // A booking wins if the two reads overlap a confirmation; never offer the same class twice.
     const reservedIds = new Set(reservations.map((row) => row.id));
-    const classes: BookingListClass[] = [
-      ...data.classes.filter((row) => !reservedIds.has(row.id)),
-      ...reservations,
-    ];
+    const waiting = new Map((data.waitlistedClasses ?? []).map((entry) => [entry.id, entry]));
+    const classes: BookingListClass[] = [...reservations];
+    for (const row of data.classes) {
+      if (reservedIds.has(row.id)) continue;
+      const entry = waiting.get(row.id);
+      if (entry === undefined) classes.push(row);
+      else if (row.state === "BOOKABLE") {
+        // FIFO can release a seat to everyone while the dog's entry is still live.
+        classes.push({
+          ...row,
+          waitlistHref: `/espera/${encodeURIComponent(entry.waitlistEntryId)}`,
+        });
+        waiting.delete(row.id);
+      }
+    }
+    for (const entry of waiting.values()) {
+      if (!reservedIds.has(entry.id)) {
+        classes.push({
+          ...entry,
+          state: "WAITLISTED",
+          detailsHref: `/espera/${encodeURIComponent(entry.waitlistEntryId)}`,
+        });
+      }
+    }
     classes.sort(
       (a, b) => a.startsAtLocal.localeCompare(b.startsAtLocal) || a.id.localeCompare(b.id),
     );

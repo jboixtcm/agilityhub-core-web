@@ -294,6 +294,7 @@ describe("E5-W01 i18n: the three locales, and the club's zone for a viewer elsew
     expect(badges).toEqual([
       "Booked",
       "2 places",
+      "on the waiting list",
       "Full · 1",
       "Full · 3/3",
       "3 places",

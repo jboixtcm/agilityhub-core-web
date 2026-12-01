@@ -6,17 +6,19 @@ import { useTranslation } from "react-i18next";
 import "./activities.css";
 import { type ActivityRow, useMeActivities } from "./shared";
 
-type BlockRow = Pick<
-  ActivityRow,
-  "id" | "title" | "startsAtLocal" | "freeSeats" | "rowState" | "waiting"
-> & {
+type BlockRow = Pick<ActivityRow, "id" | "title" | "startsAtLocal" | "freeSeats" | "waiting"> & {
+  rowState: ActivityRow["rowState"] | "WAITLISTED" | "REGISTERED";
   startTime?: string | null;
   endTime?: string | null;
 };
 
 function RowBadge({ row }: { row: BlockRow }) {
-  const { t } = useTranslation("activities");
+  const { t } = useTranslation(["activities", "enums"]);
   switch (row.rowState) {
+    case "REGISTERED":
+      return <Badge tone="info">{t("enums:reservationState.REGISTERED")}</Badge>;
+    case "WAITLISTED":
+      return <Badge tone="warning">{t("enums:reservationState.WAITLISTED")}</Badge>;
     case "OPEN":
       return (
         <Badge tone="success">

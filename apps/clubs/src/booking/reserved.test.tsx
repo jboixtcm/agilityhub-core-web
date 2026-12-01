@@ -41,7 +41,11 @@ describe("T-08-37 reserved classes stay in the selected dog's list", () => {
     );
     expect(within(reserved()[0] ?? document.body).queryByRole("button")).toBeNull();
     expect(document.querySelector(".class-row")).toBe(reserved()[0]);
-    expect(document.querySelectorAll(".class-row")).toHaveLength(7);
+    expect(document.querySelectorAll(".class-row")).toHaveLength(8);
+    expect(screen.getByRole("link", { name: /en llista d.espera/u })).toHaveAttribute(
+      "href",
+      "/espera/waitlist-duna-thu6",
+    );
   });
 
   it("switches own and family dogs without carrying another dog's reserved badge", async () => {
@@ -66,6 +70,7 @@ describe("T-08-37 reserved classes stay in the selected dog's list", () => {
     await waitFor(() => {
       expect(reserved()).toHaveLength(0);
     });
+    expect(screen.queryByRole("link", { name: /en llista d.espera/u })).toBeNull();
     expect(queries).toEqual([
       "?from=2026-08-02",
       "?dogId=dog-rock&from=2026-08-02",
@@ -124,6 +129,31 @@ describe("T-08-37 reserved classes stay in the selected dog's list", () => {
     await open();
     expect(document.querySelectorAll('[data-class-id="class-2026-08-05-1850"]')).toHaveLength(1);
     expect(reserved()).toHaveLength(1);
+  });
+
+  it("keeps a FIFO public seat bookable alongside the dog's waiting entry", async () => {
+    server.use(
+      http.get("*/api/v1/me/bookable-classes", async ({ request }) => {
+        const fixture = await getResponse(handlers, request);
+        if (fixture === undefined) throw new Error("Missing class fixture");
+        const data = (await fixture.json()) as components["schemas"]["BookableClasses"];
+        const waiting = data.waitlistedClasses?.[0];
+        const available = data.classes.find((row) => row.state === "BOOKABLE");
+        if (!waiting || !available) throw new Error("Missing queue or public seat");
+        return HttpResponse.json({
+          ...data,
+          classes: [...data.classes, { ...available, ...waiting }],
+        });
+      }),
+    );
+    await open();
+    const link = screen.getByRole("link", { name: /en llista d.espera/u });
+    const row = link.closest<HTMLElement>(".class-row");
+    if (!row?.dataset.classId) throw new Error("Missing class");
+    expect(row).toHaveAttribute("data-bookable-state", "BOOKABLE");
+    expect(within(row).getByRole("button")).toBeEnabled();
+    expect(link).toHaveAttribute("href", "/espera/waitlist-duna-thu6");
+    expect(document.querySelectorAll(`[data-class-id="${row.dataset.classId}"]`)).toHaveLength(1);
   });
 
   it("reloads bookings after focus and removes a cancelled reservation", async () => {
