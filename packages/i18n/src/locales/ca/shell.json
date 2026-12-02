@@ -79,7 +79,7 @@
     "ringBooking": "Reserva",
     "rings": "Pistes",
     "settings": "Paràmetres",
-    "studentFollowUp": "Seguiment",
+    "studentFollowUp": "Seguiment alumnes",
     "team": "Equip del club",
     "today": "Avui",
     "training": "Entrenaments",
@@ -88,7 +88,9 @@
     "collapse": "Plega el menú",
     "expand": "Desplega el menú",
     "competitionStatistics": "Estadístiques de competició",
-    "classBookings": "Reserves de classe"
+    "classBookings": "Reserves de classe",
+    "mobileFollowUp": "Seguiment",
+    "changeProfile": "Canviar de perfil"
   },
   "placeholder": {
     "description": "Aquesta pantalla estarà disponible aviat.",

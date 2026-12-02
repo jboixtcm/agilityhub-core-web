@@ -79,7 +79,7 @@
     "ringBooking": "Book",
     "rings": "Rings",
     "settings": "Settings",
-    "studentFollowUp": "Follow-up",
+    "studentFollowUp": "Student follow-up",
     "team": "Club team",
     "today": "Today",
     "training": "Training",
@@ -88,7 +88,9 @@
     "collapse": "Collapse menu",
     "expand": "Expand menu",
     "competitionStatistics": "Competition statistics",
-    "classBookings": "Class bookings"
+    "classBookings": "Class bookings",
+    "mobileFollowUp": "Follow-up",
+    "changeProfile": "Switch profile"
   },
   "placeholder": {
     "description": "This screen will be available soon.",

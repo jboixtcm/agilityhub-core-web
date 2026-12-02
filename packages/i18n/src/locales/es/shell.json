@@ -79,7 +79,7 @@
     "ringBooking": "Reserva",
     "rings": "Pistas",
     "settings": "Parámetros",
-    "studentFollowUp": "Seguimiento",
+    "studentFollowUp": "Seguimiento de alumnos",
     "team": "Equipo del club",
     "today": "Hoy",
     "training": "Entrenamientos",
@@ -88,7 +88,9 @@
     "collapse": "Plegar el menú",
     "expand": "Desplegar el menú",
     "competitionStatistics": "Estadísticas de competición",
-    "classBookings": "Reservas de clase"
+    "classBookings": "Reservas de clase",
+    "mobileFollowUp": "Seguimiento",
+    "changeProfile": "Cambiar de perfil"
   },
   "placeholder": {
     "description": "Esta pantalla estará disponible pronto.",

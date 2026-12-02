@@ -472,7 +472,7 @@ export function MobileNavigation({
   /** S09 §2 row 08: the tab exists only when the member has a dog with the right (T-09-37). */
   trainingTab?: boolean;
 }) {
-  const { t } = useTranslation(["shell", "auth"]);
+  const { t } = useTranslation("shell");
   if (pathname.startsWith("/suport/") && !impersonated) {
     return (
       <TabBar
@@ -483,7 +483,7 @@ export function MobileNavigation({
             active: false,
             href: "/perfil-acces",
             icon: "user",
-            label: t("auth:profile.changeProfile"),
+            label: t("shell:nav.changeProfile"),
           },
         ]}
       />
@@ -512,7 +512,7 @@ export function MobileNavigation({
               active: pathname === "/instructor/seguiment",
               href: "/instructor/seguiment",
               icon: "clipboard" as const,
-              label: t("shell:nav.studentFollowUp"),
+              label: t("shell:nav.mobileFollowUp"),
             },
           ]
         : []),
