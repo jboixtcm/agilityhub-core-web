@@ -17,6 +17,7 @@ export { InfoPage } from "./InfoPage";
 export { AttendancePage } from "./instructor/AttendancePage";
 export { DayPage } from "./instructor/DayPage";
 export { RingBlockPage } from "./instructor/RingBlockPage";
+export { SupportStudentPage } from "./instructor/SupportStudentPage";
 export { StudentCardPage } from "./instructor/StudentCardPage";
 export { StudentSearchPage } from "./instructor/StudentSearchPage";
 export { TasksPage } from "./instructor/TasksPage";

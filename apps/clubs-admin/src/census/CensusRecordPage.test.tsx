@@ -240,7 +240,7 @@ describe("T-03-39 INC-98 record navigation isolates member and dog state", () =>
     await waitFor(() => {
       expect(save).toHaveBeenCalledTimes(1);
     });
-    const pending = save.mock.results[0]?.value as ReturnType<typeof view.client.PATCH>;
+    const pending: unknown = save.mock.results[0]?.value;
     view.navigate("member-eva");
     await screen.findByRole("heading", { name: "Eva Perez Prunell" });
     const oldDrawerClosed = screen.queryByRole("dialog", { name: "Edita l'abonat" }) === null;
@@ -283,7 +283,7 @@ describe("T-03-39 INC-98 record navigation isolates member and dog state", () =>
     await waitFor(() => {
       expect(save).toHaveBeenCalledTimes(1);
     });
-    const pending = save.mock.results[0]?.value as ReturnType<typeof view.client.PATCH>;
+    const pending: unknown = save.mock.results[0]?.value;
     view.navigate("dog-rock");
     await screen.findByRole("heading", { name: "Rock" });
     const oldDrawerClosed =
@@ -409,6 +409,10 @@ describe("T-03-39 D10 member record", () => {
   });
 
   it("E8-W03 round 2 #18 refreshes dashboard counters after a lifecycle write", async () => {
+    vi.useFakeTimers({ now: new Date("2026-10-05T10:00:00Z"), toFake: ["Date"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const refreshCounters = vi.fn();
     await renderRecord("member", branding, "member-laura", "ca", refreshCounters);
     await screen.findByRole("heading", { name: "Laura Serra Vidal" });

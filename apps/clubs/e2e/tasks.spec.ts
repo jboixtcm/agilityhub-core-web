@@ -75,7 +75,7 @@ test.describe("E6-W02 T-10-28 screen 26 «Tasques i notes» against MSW", () => 
     page,
   }) => {
     await openTasks(page);
-    await page.getByRole("link", { name: "Seguiment alumnes" }).click();
+    await page.getByRole("link", { name: "Seguiment" }).click();
     await expect(page.getByRole("heading", { name: "Seguiment alumnes" })).toBeVisible();
     const row = page.locator("tr[data-followup-id]").first();
     await expect(row).toBeVisible();

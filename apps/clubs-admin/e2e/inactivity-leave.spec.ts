@@ -16,6 +16,7 @@ const brandingCanic: unknown = JSON.parse(
 );
 
 async function prepareAdmin(page: Page, scenario = "admin") {
+  await page.clock.setFixedTime(new Date("2026-10-05T10:00:00Z"));
   await page.setViewportSize({ height: 900, width: 1280 });
   await page.addInitScript(
     ({ branding, mockScenario }) => {

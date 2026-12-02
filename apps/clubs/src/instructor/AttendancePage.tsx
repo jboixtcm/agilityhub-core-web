@@ -128,6 +128,7 @@ function statusLines(t: Translate, row: AttendanceRow, noShowNoticeTime: string)
 }
 
 function SheetRow({
+  supportClassId,
   disabled,
   noShowNoticeTime,
   onChoose,
@@ -137,6 +138,7 @@ function SheetRow({
   tasks,
   value,
 }: {
+  supportClassId?: string | undefined;
   disabled: boolean;
   noShowNoticeTime: string;
   onChoose: (state: AttendanceState) => void;
@@ -175,7 +177,7 @@ function SheetRow({
           </button>
         )}
         <span className="instructor-sheet__who">
-          <StudentLink dogId={row.dogId}>
+          <StudentLink dogId={row.dogId} supportClassId={supportClassId}>
             <strong>{name}</strong>
           </StudentLink>
           {row.memberFullName === undefined ? null : (
@@ -235,11 +237,19 @@ function noticeToast(
  * one row per booking in the api's order, the four circles as the api allows them, the status
  * lines built from the api's fields only, [DESA] with the changed rows, and the waiting list.
  */
-export function AttendancePage({ classId, client }: { classId: string; client: ApiClient }) {
+export function AttendancePage({
+  classId,
+  client,
+  support = false,
+}: {
+  classId: string;
+  client: ApiClient;
+  support?: boolean;
+}) {
   const { t } = useTranslation(["instructor", "enums", "errors", "home", "common"]);
   const branding = useBranding();
   const formats = useClubFormats();
-  const sheet = useAttendanceSheet(client, classId);
+  const sheet = useAttendanceSheet(client, classId, support);
   const [photo, setPhoto] = useState<AttendanceRow>();
   const closePhoto = useCallback(() => {
     setPhoto(undefined);
@@ -249,7 +259,7 @@ export function AttendancePage({ classId, client }: { classId: string; client: A
 
   const back = () => {
     if (window.history.length > 1) window.history.back();
-    else navigateInApp("/instructor/dia");
+    else navigateInApp(support ? "/suport/dia" : "/instructor/dia");
   };
   const data = sheet.status === "ready" ? sheet.sheet : undefined;
   const session = data?.classSession;
@@ -343,6 +353,7 @@ export function AttendancePage({ classId, client }: { classId: string; client: A
               <ul className="instructor-sheet__rows">
                 {data.rows.map((row) => (
                   <SheetRow
+                    supportClassId={support ? classId : undefined}
                     disabled={sheet.saving || cancelled}
                     key={row.bookingId}
                     noShowNoticeTime={data.sheet.noShowNoticeTime}
@@ -398,9 +409,13 @@ export function AttendancePage({ classId, client }: { classId: string; client: A
                     return (
                       <li key={entry.entryId}>
                         <Icon aria-hidden="true" className="instructor-sheet__clock" name="clock" />
-                        <StudentLink dogId={entry.dogId}>
+                        {support ? (
                           <strong>{studentName(t, entry)}</strong>
-                        </StudentLink>
+                        ) : (
+                          <StudentLink dogId={entry.dogId}>
+                            <strong>{studentName(t, entry)}</strong>
+                          </StudentLink>
+                        )}
                         {entry.levelCode == null ? null : (
                           <Chip className="instructor-level">{entry.levelCode}</Chip>
                         )}

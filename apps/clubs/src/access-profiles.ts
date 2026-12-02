@@ -23,6 +23,7 @@ export function activeAppProfile(me: Me): AppProfile | undefined {
 }
 
 export function directAppProfile(me: Me): AppProfile | undefined {
+  if (me.instructorSupport) return undefined;
   const profiles = appProfiles(me);
   if (profiles.length === 1) return profiles[0];
   return me.membership?.rememberProfile ? activeAppProfile(me) : undefined;

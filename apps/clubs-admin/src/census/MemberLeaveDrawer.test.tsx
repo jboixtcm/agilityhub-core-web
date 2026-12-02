@@ -31,10 +31,12 @@ beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });
 });
 beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-10-05T10:00:00Z"), toFake: ["Date"] });
   resetMemberBillingState();
   mockScenario("admin");
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   server.resetHandlers();
   resetMemberBillingState();

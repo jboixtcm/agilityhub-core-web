@@ -33,7 +33,15 @@ function openInApp(event: MouseEvent<HTMLAnchorElement>, path: string) {
   navigateInApp(path);
 }
 
-function ClassCard({ item, waitlist }: { item: InstructorDayClass; waitlist: boolean }) {
+function ClassCard({
+  item,
+  waitlist,
+  support,
+}: {
+  item: InstructorDayClass;
+  waitlist: boolean;
+  support: boolean;
+}) {
   const { t } = useTranslation(["instructor", "enums"]);
   const values = {
     description: item.displayDescription,
@@ -46,7 +54,7 @@ function ClassCard({ item, waitlist }: { item: InstructorDayClass; waitlist: boo
     item.individual ? t("instructor:day.individual") : undefined,
   ].filter((note): note is string => note !== undefined);
   const cancelled = item.state === "CANCELLED";
-  const path = `/instructor/classes/${encodeURIComponent(item.id)}`;
+  const path = `/${support ? "suport" : "instructor"}/classes/${encodeURIComponent(item.id)}`;
   return (
     <a
       className={`ah-card instructor-day__class${cancelled ? " instructor-day__class--cancelled" : ""}`}
@@ -141,7 +149,7 @@ function BlockCard({ block }: { block: DayRingBlock }) {
  * day for the chosen instructor (the caller's by default, never «Tot el club»), every ring block of
  * the day whoever made it, and the way to 24. «Today» is the club's local day (S06 R-06-14).
  */
-export function DayPage({ client }: { client: ApiClient }) {
+export function DayPage({ client, support = false }: { client: ApiClient; support?: boolean }) {
   const { t } = useTranslation(["instructor", "home", "enums", "errors"]);
   const branding = useBranding();
   const { formatPlainDate } = useClubFormats();
@@ -160,12 +168,14 @@ export function DayPage({ client }: { client: ApiClient }) {
   }, []);
 
   const load = useCallback(async () => {
-    const { data } = await client.GET("/instructor/day", {
-      params: { query: { date, ...(instructorId === undefined ? {} : { instructorId }) } },
-    });
+    const { data } = support
+      ? await client.GET("/instructor-support/day", { params: { query: { date } } })
+      : await client.GET("/instructor/day", {
+          params: { query: { date, ...(instructorId === undefined ? {} : { instructorId }) } },
+        });
     if (data === undefined) throw new TypeError("The day response did not contain data");
     return data;
-  }, [client, date, instructorId]);
+  }, [client, date, instructorId, support]);
   const day = useLoader(load);
 
   const setDate = (next: string) => {
@@ -181,7 +191,7 @@ export function DayPage({ client }: { client: ApiClient }) {
       <AppBar
         className="instructor-screen__bar"
         end={
-          data === undefined || data.instructors.length === 0 ? null : (
+          support || data === undefined || data.instructors.length === 0 ? null : (
             <label className="instructor-day__instructor">
               <Icon aria-hidden="true" name="user" />
               <span className="ah-sr-only">{t("instructor:day.instructor")}</span>
@@ -255,7 +265,7 @@ export function DayPage({ client }: { client: ApiClient }) {
           ) : (
             <>
               {data.classes.map((item) => (
-                <ClassCard item={item} key={item.id} waitlist={waitlist} />
+                <ClassCard support={support} item={item} key={item.id} waitlist={waitlist} />
               ))}
               <p className="instructor-day__legend instructor-day__notes">
                 <span>{t("instructor:day.legendOccupancy")}</span>
@@ -270,17 +280,21 @@ export function DayPage({ client }: { client: ApiClient }) {
           {data.ringBlocks.map((block) => (
             <BlockCard block={block} key={block.id} />
           ))}
-          <Button
-            className="instructor-day__book"
-            onClick={() => {
-              // Screen 24 opens on a ring (its route needs one): this day's first class's, else
-              // its own first active ring; its «Pista» select changes it.
-              navigateInApp(`/instructor/pistes/${encodeURIComponent(firstRing ?? "-")}/reservar`);
-            }}
-            variant="secondary"
-          >
-            {t("instructor:day.bookOrBlock")}
-          </Button>
+          {support ? null : (
+            <Button
+              className="instructor-day__book"
+              onClick={() => {
+                // Screen 24 opens on a ring (its route needs one): this day's first class's, else
+                // its own first active ring; its «Pista» select changes it.
+                navigateInApp(
+                  `/instructor/pistes/${encodeURIComponent(firstRing ?? "-")}/reservar`,
+                );
+              }}
+              variant="secondary"
+            >
+              {t("instructor:day.bookOrBlock")}
+            </Button>
+          )}
         </>
       )}
     </section>

@@ -37,11 +37,14 @@ function isSheet(value: unknown): value is AttendanceSheet {
  * or `409 IDEMPOTENCY_KEY_REUSED {reason: IN_PROGRESS}`, the first save of that key still running
  * (CONVENCIONS_API §7, E79). One transport is one class's sheet, held by its screen.
  */
-export function attendanceSheetTransport(client: ApiClient, classId: string) {
+export function attendanceSheetTransport(client: ApiClient, classId: string, support = false) {
+  const path = support
+    ? "/instructor-support/classes/{id}/attendance"
+    : "/class-sessions/{id}/attendance";
   const keys = createSubmissionKeys();
   return {
     async read(): Promise<AttendanceSheet> {
-      const { data } = await client.GET("/class-sessions/{id}/attendance", {
+      const { data } = await client.GET(path, {
         params: { path: { id: classId } },
       });
       if (data === undefined) throw new TypeError("The sheet response did not contain data");
@@ -50,7 +53,7 @@ export function attendanceSheetTransport(client: ApiClient, classId: string) {
     async save(body: AttendanceSaveRequest): Promise<AttendanceSheetSaveOutcome> {
       try {
         const { data } = await keys.send(JSON.stringify(body), (key) =>
-          client.PUT("/class-sessions/{id}/attendance", {
+          client.PUT(path, {
             body,
             params: { header: { "Idempotency-Key": key }, path: { id: classId } },
           }),

@@ -4,8 +4,20 @@ import { navigateInApp } from "../booking/shared";
 
 import "./instructor.css";
 
-export function StudentLink({ children, dogId }: { children: ReactNode; dogId: string }) {
-  const href = `/instructor/alumnes/${encodeURIComponent(dogId)}`;
+export function StudentLink({
+  children,
+  dogId,
+  supportClassId,
+}: {
+  children: ReactNode;
+  dogId: string;
+  supportClassId?: string | undefined;
+}) {
+  const base =
+    supportClassId === undefined
+      ? "/instructor"
+      : `/suport/classes/${encodeURIComponent(supportClassId)}`;
+  const href = `${base}/alumnes/${encodeURIComponent(dogId)}`;
   return (
     <a
       className="instructor-student-link"

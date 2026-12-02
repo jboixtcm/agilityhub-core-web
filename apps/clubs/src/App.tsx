@@ -134,6 +134,7 @@ const WaitlistDetailPage = lazy(() =>
 const HistoryPage = lazy(() => screens().then((module) => ({ default: module.HistoryPage })));
 const InactivityPage = lazy(() => screens().then((module) => ({ default: module.InactivityPage })));
 const InfoPage = lazy(() => screens().then((module) => ({ default: module.InfoPage })));
+const SupportStudentPage = lazy(() => screens().then((m) => ({ default: m.SupportStudentPage })));
 const AttendancePage = lazy(() => screens().then((module) => ({ default: module.AttendancePage })));
 const DayPage = lazy(() => screens().then((module) => ({ default: module.DayPage })));
 const RingBlockPage = lazy(() => screens().then((module) => ({ default: module.RingBlockPage })));
@@ -206,6 +207,9 @@ export const MOBILE_ROUTES: readonly RouteDefinition[] = [
   { path: "/apuntat-hi/*", public: true },
   { path: "/gossos/nou*" },
   // Screens 20, 21, 22 and the student search (S10 §2, E6-W01; R-10-01: instructors and admins).
+  { path: "/suport/dia", roles: ["MEMBER"] },
+  { path: "/suport/classes/:id", roles: ["MEMBER"] },
+  { path: "/suport/classes/:id/alumnes/:dogId", roles: ["MEMBER"] },
   { path: "/instructor/dia", roles: ["INSTRUCTOR"] },
   { path: "/instructor/classes/:id", roles: ["INSTRUCTOR"] },
   { path: "/instructor/seguiment", roles: ["INSTRUCTOR"] },
@@ -380,6 +384,8 @@ function strayLanding(session: SessionSnapshot, pathname: string): string | unde
   ) {
     return undefined;
   }
+  if (pathname.startsWith("/suport/") && !me.instructorSupport)
+    return profileLanding(session.activeProfile, session.roles);
   if (activeAppProfile(me) === undefined) return "/perfil-acces";
   const route = currentRoute(pathname);
   const allowed =
@@ -466,7 +472,23 @@ export function MobileNavigation({
   /** S09 §2 row 08: the tab exists only when the member has a dog with the right (T-09-37). */
   trainingTab?: boolean;
 }) {
-  const { t } = useTranslation("shell");
+  const { t } = useTranslation(["shell", "auth"]);
+  if (pathname.startsWith("/suport/") && !impersonated) {
+    return (
+      <TabBar
+        label={t("shell:nav.main")}
+        items={[
+          { active: true, href: "/suport/dia", icon: "day", label: t("shell:nav.myDay") },
+          {
+            active: false,
+            href: "/perfil-acces",
+            icon: "user",
+            label: t("auth:profile.changeProfile"),
+          },
+        ]}
+      />
+    );
+  }
   if (activeProfile === "INSTRUCTOR" && !impersonated && roles.includes("INSTRUCTOR")) {
     // Follow-up is available alongside the student directory in clubs with TASKS.
     const tabs: TabBarItem[] = [
@@ -738,7 +760,11 @@ function MobileShell({
       <header className="clubs-shell__top">
         <a
           className="clubs-shell__brand"
-          href={profileLanding(session.activeProfile, session.roles)}
+          href={
+            pathname.startsWith("/suport/")
+              ? "/suport/dia"
+              : profileLanding(session.activeProfile, session.roles)
+          }
         >
           {logo.kind === "initial" ? (
             <span aria-hidden="true" className="clubs-shell__mark">
@@ -1499,18 +1525,27 @@ function ProfileChoicePage({
     );
   }
 
-  const selectProfile = async (role: Role) => {
+  const selectProfile = async (role: Role, support = false) => {
     if (!roles.includes(role)) return;
     setPending(role);
     setError(false);
     try {
-      await authClient.updateProfile(role, remember);
+      await authClient.updateProfile(role, me.instructorSupport ? false : remember);
       if (role === "ADMIN") {
         const handoff = await authClient.createHandoff("clubs-admin");
         window.location.assign(handoff.url);
         return;
       }
-      navigate(takeReturnPath() ?? profileLanding(role, me.membership.roles));
+      const requested = takeReturnPath();
+      if (support) {
+        navigate(requested?.startsWith("/suport/") ? requested : "/suport/dia");
+      } else {
+        navigate(
+          requested?.startsWith("/suport/")
+            ? profileLanding(role, me.membership.roles)
+            : (requested ?? profileLanding(role, me.membership.roles)),
+        );
+      }
     } catch {
       setError(true);
       setPending(undefined);
@@ -1550,16 +1585,33 @@ function ProfileChoicePage({
               </button>
             );
           })}
+          {me.instructorSupport && roles.includes("MEMBER") ? (
+            <button
+              type="button"
+              className="profile-choice__card"
+              disabled={pending !== undefined}
+              onClick={() => void selectProfile("MEMBER", true)}
+            >
+              <Icon aria-hidden="true" name="day" />
+              <span>
+                <strong>{t("auth:profileChoice.instructorSupport")}</strong>
+                <small>{t("auth:profileChoice.supportDescription")}</small>
+              </span>
+              <Icon aria-hidden="true" name="chev" />
+            </button>
+          ) : null}
         </div>
-        <label className="profile-choice__remember">
-          <Checkbox
-            checked={remember}
-            onChange={(event) => {
-              setRemember(event.currentTarget.checked);
-            }}
-          />
-          <span>{t("auth:profileChoice.remember")}</span>
-        </label>
+        {me.instructorSupport ? null : (
+          <label className="profile-choice__remember">
+            <Checkbox
+              checked={remember}
+              onChange={(event) => {
+                setRemember(event.currentTarget.checked);
+              }}
+            />
+            <span>{t("auth:profileChoice.remember")}</span>
+          </label>
+        )}
         {error ? <p role="alert">{t("auth:profileChoice.error")}</p> : null}
         <p className="profile-choice__footnote">{t("auth:profileChoice.footer")}</p>
       </section>
@@ -1790,7 +1842,10 @@ function ProfilePage({ authClient, client }: { authClient: AuthClient; client: A
             <Icon aria-hidden="true" name="chev" />
           </button>
         )}
-        {!impersonated && (profiles.length > 1 || (profiles.length > 0 && hasAdminPortal(me))) ? (
+        {!impersonated &&
+        (me.instructorSupport ||
+          profiles.length > 1 ||
+          (profiles.length > 0 && hasAdminPortal(me))) ? (
           <a
             href="/perfil-acces"
             onClick={(event) => {
@@ -2276,6 +2331,26 @@ function AppContent({
       <RequireRole roles={["INSTRUCTOR"]}>
         <OverviewPage client={apiClient} />
       </RequireRole>
+    ) : pathname.startsWith("/suport/") ? (
+      <RequireRole roles={["MEMBER"]}>
+        {session.me?.instructorSupport !== true ? null : pathname === "/suport/dia" ? (
+          <DayPage client={apiClient} support />
+        ) : route.path === "/suport/classes/:id" ? (
+          <AttendancePage
+            key={pathname}
+            client={apiClient}
+            classId={safeDecode(pathname.split("/")[3] ?? "")}
+            support
+          />
+        ) : (
+          <SupportStudentPage
+            key={pathname}
+            client={apiClient}
+            classId={safeDecode(pathname.split("/")[3] ?? "")}
+            dogId={safeDecode(pathname.split("/")[5] ?? "")}
+          />
+        )}
+      </RequireRole>
     ) : pathname === "/instructor/dia" ? (
       // Screen 20 (S10 §2).
       <InstructorRoute>
@@ -2469,6 +2544,7 @@ function AppContent({
             "/info",
             "/avui",
             "/instructor/avui",
+            "/suport/dia",
             "/instructor/dia",
             "/instructor/seguiment",
             "/instructor/alumnes",
@@ -2489,6 +2565,8 @@ function AppContent({
             "/espera/:id",
             "/entrenaments/:id",
             "/instructor/pistes/:ringId/reservar",
+            "/suport/classes/:id",
+            "/suport/classes/:id/alumnes/:dogId",
             "/instructor/classes/:id",
             "/instructor/alumnes/:dogId",
             "/instructor/alumnes/:dogId/tasques",

@@ -1224,6 +1224,82 @@ describe("T-10-32 (20/21/22) the three locales, with no missing key", () => {
 });
 
 describe("E6-W01 steps 1 and 7 the routes in the app: roles, tabs and impersonation", () => {
+  it("offers a member with instructor support a choice and opens their assigned pupil and tasks", async () => {
+    mockScenario("instructor");
+    const day = await getResponse(handlers, new Request("http://localhost/api/v1/instructor/day"));
+    const sheet = await getResponse(
+      handlers,
+      new Request("http://localhost/api/v1/class-sessions/c1/attendance"),
+    );
+    if (!day?.ok || !sheet?.ok) throw new Error("Missing attendance fixtures");
+    const dayRows = (await day.json()) as components["schemas"]["InstructorDay"];
+    const sheetRows = (await sheet.json()) as components["schemas"]["AttendanceSheet"];
+    const task = {
+      id: "support-task",
+      text: "Practicar el gir",
+      state: "PENDING",
+      version: 0,
+      attachments: [],
+    };
+    const tasks: (typeof task)[] = [];
+    server.use(
+      http.get("*/api/v1/me", async ({ request }) => {
+        const response = await getResponse(handlers, request);
+        if (!response) throw new Error("Missing member");
+        return HttpResponse.json({
+          ...((await response.json()) as object),
+          instructorSupport: true,
+        });
+      }),
+      http.get("*/api/v1/instructor-support/day", () =>
+        HttpResponse.json({
+          ...dayRows,
+          classes: dayRows.classes.filter((item) => item.id === "c1"),
+          ringBlocks: [],
+        }),
+      ),
+      http.get("*/api/v1/instructor-support/classes/c1/attendance", () =>
+        HttpResponse.json(sheetRows),
+      ),
+      http.get("*/api/v1/instructor-support/classes/c1/students/dog-duna/tasks", () =>
+        HttpResponse.json(tasks),
+      ),
+      http.post(
+        "*/api/v1/instructor-support/classes/c1/students/dog-duna/tasks",
+        async ({ request }) => {
+          expect(await request.json()).toEqual({ text: task.text });
+          expect(request.headers.get("Idempotency-Key")).toBeTruthy();
+          tasks.push(task);
+          return HttpResponse.json(task, { status: 201 });
+        },
+      ),
+    );
+    await renderApp("/entrar", { scenario: "member" });
+    fireEvent.change(await screen.findByLabelText("Correu electrònic"), {
+      target: { value: "laura@example.test" },
+    });
+    fireEvent.change(screen.getByLabelText("Contrasenya", { exact: true }), {
+      target: { value: "secret-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "ENTRA" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Suport instructors/u }));
+    expect(await screen.findByRole("heading", { name: "Grups del dia" })).toBeVisible();
+    expect(screen.queryByLabelText("Instructor")).toBeNull();
+    const card = await waitFor(() => {
+      const link = document.querySelector<HTMLAnchorElement>('a[href="/suport/classes/c1"]');
+      if (!link) throw new Error("Missing assigned class");
+      return link;
+    });
+    fireEvent.click(card);
+    fireEvent.click(await screen.findByRole("link", { name: /Laura \+ Duna/u }));
+    expect(await screen.findByRole("heading", { name: "Laura + Duna" })).toBeVisible();
+    fireEvent.change(await screen.findByLabelText("Text de la tasca nova"), {
+      target: { value: task.text },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Afegeix" }));
+    expect(await screen.findByText(task.text)).toBeVisible();
+  });
+
   it("an instructor opens 20 at /instructor/dia with «El meu dia» current in the mockup's four tabs", async () => {
     await renderApp("/instructor/dia", { scenario: "instructor" });
     expect(await screen.findByRole("heading", { level: 1, name: "Grups del dia" })).toBeVisible();
@@ -1232,7 +1308,7 @@ describe("E6-W01 steps 1 and 7 the routes in the app: roles, tabs and impersonat
       within(tabs)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["El meu dia", "Visió global", "Seguiment alumnes", "Alumnes", "Perfil"]);
+    ).toEqual(["El meu dia", "Visió global", "Seguiment", "Alumnes", "Perfil"]);
     expect(within(tabs).getByRole("link", { name: "El meu dia" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -1256,7 +1332,7 @@ describe("E6-W01 steps 1 and 7 the routes in the app: roles, tabs and impersonat
         ...(scenario === "instructorNoTasks" ? { branding: without("TASKS") } : {}),
       });
       await screen.findByRole("navigation", { name: "Navegació principal" });
-      expect(screen.queryByRole("link", { name: "Seguiment alumnes" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Seguiment" })).toBeNull();
       expect(screen.queryByRole("heading", { name: "Seguiment alumnes" })).toBeNull();
       expect(requests.some(({ line }) => line.includes("/followup"))).toBe(false);
     },
