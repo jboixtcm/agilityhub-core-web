@@ -1,3 +1,4 @@
+import { displayHandlerName } from "@agilityhub/api-client";
 import {
   type ApiClient,
   type AttendanceSheet,
@@ -258,7 +259,7 @@ function studentName(
 ) {
   return t("instructor:student.name", {
     dog: student.dogName,
-    handler: student.handlerName ?? student.memberFirstName,
+    handler: displayHandlerName(student.handlerName) || student.memberFirstName,
   });
 }
 

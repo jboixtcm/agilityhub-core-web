@@ -14,6 +14,11 @@
     "fullWaitlist": "Completa · ⏳{waiting}"
   },
   "detail": {
+    "unassigned": "Pendent d’assignar el gos",
+    "chooseDog": "Selecciona el gos a Activitats",
+    "previousPlace": "La inscripció anterior es va guardar sense gos. Selecciona el gos que ja tenia la plaça abans d’inscriure’n un altre.",
+    "assignDog": "Assigna la plaça a {dog}",
+    "assigned": "Plaça assignada a {dog}",
     "title": "Activitat",
     "back": "Torna enrere",
     "backGlyph": "‹",

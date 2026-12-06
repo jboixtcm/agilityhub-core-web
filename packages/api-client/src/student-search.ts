@@ -5,6 +5,12 @@ import type { components } from "./generated/schema";
 
 export type StudentSearchDog = components["schemas"]["DogListItem"];
 
+/** Imported multi-handler labels can carry a member number after each name. */
+export function displayHandlerName(value?: string | null): string {
+  const name = value?.trim() ?? "";
+  return name.includes(",") ? name.replace(/\s+\d+(?=\s*(?:,|$))/g, "") : name;
+}
+
 /** CONVENCIONS_API §4: the list's page size; «Mostra'n més» reads the next page. */
 export const STUDENT_SEARCH_PAGE_SIZE = 50;
 
@@ -19,7 +25,7 @@ export function studentSearchGuide(dog: StudentSearchDog): {
   guide: string;
   ownerFullName?: string;
 } {
-  const handler = dog.handlerName?.trim() ?? "";
+  const handler = displayHandlerName(dog.handlerName);
   if (handler === "") return { guide: dog.owner?.firstName ?? "" };
   return dog.handlerIsMember === true ||
     dog.owner === undefined ||

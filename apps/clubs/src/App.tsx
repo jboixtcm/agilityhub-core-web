@@ -1983,7 +1983,12 @@ function MemberActivityRoute({ activityId, client }: { activityId: string; clien
   const impersonated = me?.impersonation !== undefined;
   const page = (
     <RequireModule module="ACTIVITIES">
-      <ActivityDetailPage activityId={activityId} client={client} impersonated={impersonated} />
+      <ActivityDetailPage
+        activityId={activityId}
+        client={client}
+        dogId={new URLSearchParams(window.location.search).get("dogId")}
+        impersonated={impersonated}
+      />
     </RequireModule>
   );
   return impersonated ? (
@@ -2410,7 +2415,7 @@ function AppContent({
       <MemberActivityRoute
         activityId={safeDecode(pathname.split("/")[2] ?? "")}
         client={apiClient}
-        key={pathname}
+        key={pathname + window.location.search}
       />
     ) : pathname === "/reservar" ? (
       // Screen 04 (S08 §2): dog chips, pack, the S07 activities block and the classes.

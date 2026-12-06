@@ -29,6 +29,7 @@ import {
   type StoredRegistration,
   typeDisplay,
 } from "./fixtures/activities";
+import { findDog } from "./fixtures/bookings";
 import { catalogState } from "./fixtures/catalogs";
 import { clubLocalDate } from "./fixtures/planning";
 import { findParameter } from "./fixtures/settings";
@@ -596,17 +597,51 @@ function liveActivityRegistrations() {
   );
 }
 
-export function mockBookableActivities(request: Request, mine = liveActivityRegistrations()) {
+export function mockBookableActivities(
+  request: Request,
+  mine = liveActivityRegistrations(),
+  selectedDog?: string,
+) {
+  const dogId = selectedDog ?? new URL(request.url).searchParams.get("dogId");
   const locale = readerLocale(request);
   const waitlist = hasModule("WAITLIST");
   return activityState.activities
     .filter(
       (activity) =>
         registrationOpen(activity) &&
-        !mine.some((registration) => registration.activityId === activity.id),
+        !mine.some(
+          (registration) =>
+            registration.activityId === activity.id &&
+            (!dogId || !registration.dogId || registration.dogId === dogId),
+        ),
     )
     .sort((left, right) => startsAt(left).localeCompare(startsAt(right)))
     .map((activity) => activityRow(activity, locale, waitlist));
+}
+
+export function mockBookingActivityRows(request: Request, dogId: string) {
+  const mine = liveActivityRegistrations();
+  const open = mockBookableActivities(request, mine, dogId);
+  const registered = mine.flatMap((registration) => {
+    const activity = findActivity(registration.activityId);
+    if (
+      !activity ||
+      Date.parse(endsAt(activity)) <= Date.now() ||
+      (registration.dogId && registration.dogId !== dogId)
+    )
+      return [];
+    return [
+      {
+        ...activityRow(activity, readerLocale(request), hasModule("WAITLIST")),
+        rowState: !registration.dogId
+          ? "DOG_UNASSIGNED"
+          : registration.state === "WAITLISTED"
+            ? "WAITLISTED"
+            : "REGISTERED",
+      },
+    ];
+  });
+  return [...open, ...registered].sort((a, b) => a.startsAtLocal.localeCompare(b.startsAtLocal));
 }
 
 export const activityHandlers = [
@@ -1042,9 +1077,26 @@ export const activityHandlers = [
       });
     }
     const memberId = currentMemberId();
-    if (
-      liveRegistrations(activity.id).some((registration) => registration.member.id === memberId)
-    ) {
+    const dog = body.dogId ? findDog(body.dogId) : undefined;
+    if (body.dogId && !dog) return apiError("DOG_NOT_ACCESSIBLE", "Dog not accessible", 404);
+    const existing = liveRegistrations(activity.id).find(
+      (registration) =>
+        registration.member.id === memberId &&
+        (!dog || !registration.dogId || dog.id === registration.dogId),
+    );
+    if (body.previousRegistrationId) {
+      if (!dog || existing?.id !== body.previousRegistrationId || existing.dogId) {
+        return apiError("STALE_VERSION", "Registration changed", 409);
+      }
+      existing.dogId = dog.id;
+      existing.dogName = dog.name;
+      return remember(
+        request,
+        registrationResource(existing, activity, readerLocale(request)),
+        201,
+      );
+    }
+    if (existing) {
       return apiError("ALREADY_REGISTERED", "Already registered", 409);
     }
     const current = counters(activity.id);
@@ -1061,6 +1113,7 @@ export const activityHandlers = [
     );
     const me = currentMockScenario().me;
     const registration: StoredRegistration = {
+      ...(dog && { dogId: dog.id, dogName: dog.name }),
       activityId: activity.id,
       cancelReason: null,
       cancelledAt: null,
@@ -1153,6 +1206,8 @@ export const activityHandlers = [
           {
             activity: resource.activity,
             activityId: resource.activityId,
+            dogId: resource.dogId,
+            dogName: resource.dogName,
             cancellableUntil: resource.cancellableUntil,
             cancellation: resource.cancellation ?? null,
             id: resource.id,
@@ -1178,12 +1233,16 @@ export const activityHandlers = [
     ) {
       return apiError("NOT_FOUND", "Activity not available", 404);
     }
+    const dogId = new URL(request.url).searchParams.get("dogId");
+    const dog = dogId ? findDog(dogId) : undefined;
+    if (dogId && !dog) return apiError("DOG_NOT_ACCESSIBLE", "Dog not accessible", 404);
     return HttpResponse.json(
       memberActivityDetail(
         activity,
         readerLocale(request),
         currentMemberId(),
         hasModule("WAITLIST"),
+        dog,
       ),
     );
   }),

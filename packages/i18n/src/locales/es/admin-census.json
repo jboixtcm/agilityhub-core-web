@@ -70,6 +70,8 @@
     }
   },
   "reactivation": {
+    "loginLabel": "Correo para reactivar al abonado",
+    "emailConflict": "Este correo ya figura en otra cuenta o ficha. Revisa el primer correo de contacto antes de reactivar al abonado.",
     "title": "Reactivar al abonado",
     "description": "La reactivación no cobra entrada. Los perros seguirán inactivos hasta reactivarlos uno a uno desde su ficha.",
     "plan": "Modalidad",

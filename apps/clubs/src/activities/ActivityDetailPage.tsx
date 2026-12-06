@@ -66,28 +66,32 @@ function useBeforeDeadline(deadline: number) {
   return { before: now < deadline, recheck };
 }
 
-function useActivityDetail(client: ApiClient, activityId: string) {
+function useActivityDetail(client: ApiClient, activityId: string, dogId: string | null) {
   const [state, setState] = useState<LoadState<MemberActivityDetail>>({ status: "loading" });
   const [reload, setReload] = useState(0);
   useEffect(() => {
     let current = true;
-    void client.GET("/me/activities/{activityId}", { params: { path: { activityId } } }).then(
-      (result) => {
-        if (!current) return;
-        setState(
-          result.data === undefined
-            ? { error: new TypeError("Missing activity"), status: "error" }
-            : { data: result.data, status: "ready" },
-        );
-      },
-      (error: unknown) => {
-        if (current) setState({ error, status: "error" });
-      },
-    );
+    void client
+      .GET("/me/activities/{activityId}", {
+        params: { path: { activityId }, query: dogId ? { dogId } : {} },
+      })
+      .then(
+        (result) => {
+          if (!current) return;
+          setState(
+            result.data === undefined
+              ? { error: new TypeError("Missing activity"), status: "error" }
+              : { data: result.data, status: "ready" },
+          );
+        },
+        (error: unknown) => {
+          if (current) setState({ error, status: "error" });
+        },
+      );
     return () => {
       current = false;
     };
-  }, [activityId, client, reload]);
+  }, [activityId, client, dogId, reload]);
   const refetch = useCallback(() => {
     setReload((value) => value + 1);
   }, []);
@@ -125,14 +129,16 @@ export function ActivityDetailPage({
   activityId,
   client,
   impersonated = false,
+  dogId = null,
 }: {
   activityId: string;
   client: ApiClient;
   impersonated?: boolean;
+  dogId?: string | null;
 }) {
   const { t } = useTranslation(["activities", "enums", "errors", "common"]);
   const formats = useClubFormats();
-  const detail = useActivityDetail(client, activityId);
+  const detail = useActivityDetail(client, activityId, dogId);
   const [dialog, setDialog] = useState<Dialog>();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
@@ -197,6 +203,7 @@ export function ActivityDetailPage({
 
   const activity = detail.data;
   const mine = activity.myRegistration;
+  const dogName = activity.selectedDogName ?? mine?.dogName;
   const hours = activity.startTime ?? null;
   const place = !activity.location.atClub
     ? [activity.location.name, activity.location.address]
@@ -227,10 +234,15 @@ export function ActivityDetailPage({
     detail.refetch();
   };
 
-  const register = async (joinWaitlist: boolean) => {
+  const register = async (joinWaitlist: boolean, previousRegistrationId?: string) => {
     setPending(true);
     setFeedback(undefined);
-    const body = { activityId: activity.id, ...(joinWaitlist ? { joinWaitlist: true } : {}) };
+    const body = {
+      activityId: activity.id,
+      ...(dogId && { dogId }),
+      ...(previousRegistrationId && { previousRegistrationId }),
+      ...(joinWaitlist ? { joinWaitlist: true } : {}),
+    };
     try {
       const result = await registrations.send(JSON.stringify(body), (key) =>
         client.POST("/activity-registrations", {
@@ -240,8 +252,9 @@ export function ActivityDetailPage({
       );
       setDialog(undefined);
       setFeedback({
-        message:
-          result.data?.state === "WAITLISTED"
+        message: previousRegistrationId
+          ? t("activities:detail.assigned", { dog: activity.selectedDogName })
+          : result.data?.state === "WAITLISTED"
             ? t("activities:detail.waitlisted")
             : t("activities:detail.registered"),
         tone: "success",
@@ -301,9 +314,12 @@ export function ActivityDetailPage({
   };
 
   const live = mine !== null && mine !== undefined && mine.state !== "CANCELLED" ? mine : undefined;
+  const unassigned = dogId != null && live != null && !live.dogId;
   let action = null;
   if (activity.state === "PUBLISHED") {
-    if (live !== undefined) {
+    if (activity.chooseDog || unassigned) {
+      action = <a href="/reservar">{t("activities:detail.chooseDog")}</a>;
+    } else if (live !== undefined) {
       action = deadline.before ? (
         <Button
           onClick={() => {
@@ -361,19 +377,35 @@ export function ActivityDetailPage({
         <img alt="" className="activity-detail__image" src={activity.image.url} />
       )}
       <header className="activity-detail__header">
-        <h2>{activity.title}</h2>
+        <h2>
+          {activity.title}
+          {dogName && ` · ${dogName}`}
+        </h2>
         <Badge>{activity.typeDisplay}</Badge>
         {live === undefined ? null : (
           <Badge tone={live.state === "WAITLISTED" ? "warning" : "success"}>
             {/* The live rank in the queue (R-07-08, api E5-T20), not the stored `position`. */}
-            {live.state !== "WAITLISTED"
-              ? t("enums:activityRegistrationState.ACTIVE")
-              : live.waitlistRank === null
-                ? t("enums:activityRegistrationState.WAITLISTED")
-                : t("activities:detail.waitlistPosition", { position: live.waitlistRank })}
+            {unassigned
+              ? t("activities:detail.unassigned")
+              : live.state !== "WAITLISTED"
+                ? t("enums:activityRegistrationState.ACTIVE")
+                : live.waitlistRank === null
+                  ? t("enums:activityRegistrationState.WAITLISTED")
+                  : t("activities:detail.waitlistPosition", { position: live.waitlistRank })}
           </Badge>
         )}
       </header>
+      {unassigned &&
+      activity.selectedDogName &&
+      activity.registrationOpen &&
+      activity.rowState !== "NOT_BOOKABLE" ? (
+        <div>
+          <p>{t("activities:detail.previousPlace")}</p>
+          <Button loading={pending} onClick={() => void register(false, live.id)}>
+            {t("activities:detail.assignDog", { dog: activity.selectedDogName })}
+          </Button>
+        </div>
+      ) : null}
       <ul className="activity-detail__facts">
         <li>
           <Icon aria-hidden="true" name="cal" />

@@ -8,6 +8,11 @@ export type ActivityRegistrationSummary = components["schemas"]["ActivityRegistr
 export type MemberActivityDetail = components["schemas"]["MemberActivityDetail"];
 export type ActivityState = components["schemas"]["Activity"]["state"];
 
+export function activityHref(activityId: string, dogId?: string | null) {
+  const path = `/activitats/${encodeURIComponent(activityId)}`;
+  return dogId ? `${path}?dogId=${encodeURIComponent(dogId)}` : path;
+}
+
 /** A path segment decoded, or as it came when it is malformed (`/activitats/%E0`). */
 export function safeDecode(segment: string): string {
   try {

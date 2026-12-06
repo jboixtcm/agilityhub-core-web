@@ -1,3 +1,4 @@
+import { displayHandlerName } from "@agilityhub/api-client";
 import { type components, isApiError } from "@agilityhub/api-client";
 import { parsePlainDate } from "@agilityhub/i18n";
 
@@ -13,7 +14,7 @@ export function studentName(
   t: Translate,
   student: { dogName: string; handlerName?: string | null | undefined; memberFirstName: string },
 ): string {
-  const handler = student.handlerName?.trim() ?? "";
+  const handler = displayHandlerName(student.handlerName);
   return t("instructor:student.name", {
     dog: student.dogName,
     handler: handler === "" ? student.memberFirstName : handler,

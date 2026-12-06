@@ -8079,6 +8079,8 @@ export interface components {
             /** Format: date-time */
             cancellableUntil: string;
             cancellation?: components["schemas"]["ActivityRegistrationCancellation"] | null;
+            dogId?: string | null;
+            dogName?: string | null;
             id: string;
             impersonation?: components["schemas"]["ActivityImpersonation"] | null;
             memberId: string;
@@ -8136,7 +8138,7 @@ export interface components {
             waitlistRank?: number | null;
         };
         ActivityRegistrationMember: {
-            /** @description Active dogs of this member. Activity registrations belong to the member. */
+            /** @description Registered dog, or active member dogs for an older unassigned place. */
             dogNames?: string[];
             emails: string[];
             fullName: string;
@@ -8146,8 +8148,11 @@ export interface components {
         };
         ActivityRegistrationRequest: {
             activityId: string;
+            dogId?: string;
             /** @description Explicitly joins the waitlist when full and WAITLIST is enabled; otherwise ACTIVITY_FULL */
             joinWaitlist?: boolean;
+            /** @description Assign this existing unassigned place to the selected dog */
+            previousRegistrationId?: string;
         };
         ActivityRegistrationSummary: {
             activity: components["schemas"]["RegisteredActivity"];
@@ -8155,6 +8160,8 @@ export interface components {
             /** Format: date-time */
             cancellableUntil: string;
             cancellation?: components["schemas"]["ActivityRegistrationCancellation"] | null;
+            dogId?: string | null;
+            dogName?: string | null;
             id: string;
             /** @enum {string} */
             origin: "APP" | "BACKOFFICE";
@@ -8689,7 +8696,7 @@ export interface components {
             freeSeats?: number | null;
             id: string;
             /** @enum {string} */
-            rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE" | "WAITLISTED" | "REGISTERED";
+            rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE" | "WAITLISTED" | "REGISTERED" | "DOG_UNASSIGNED";
             startTime?: string | null;
             /** @description Club-local date-time YYYY-MM-DDTHH:mm */
             startsAtLocal: string;
@@ -13395,6 +13402,7 @@ export interface components {
             allRings: boolean;
             /** Format: date-time */
             cancellableUntil: string;
+            chooseDog?: boolean;
             /** Format: date */
             date: string;
             documents: components["schemas"]["ActivityDocument"][];
@@ -13424,6 +13432,7 @@ export interface components {
             rings: components["schemas"]["ActivityRing"][];
             /** @enum {string} */
             rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE";
+            selectedDogName?: string | null;
             shortDescription?: string | null;
             slug: string;
             startTime?: string | null;
@@ -20549,7 +20558,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description NOT_FOUND, MODULE_DISABLED */
+            /** @description NOT_FOUND, DOG_NOT_ACCESSIBLE, MODULE_DISABLED */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -20558,7 +20567,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description ACTIVITY_FULL, ALREADY_REGISTERED, IDEMPOTENCY_KEY_REUSED, STALE_VERSION */
+            /** @description ACTIVITY_FULL, STALE_VERSION, ALREADY_REGISTERED, IDEMPOTENCY_KEY_REUSED */
             409: components["responses"]["StaleVersion"];
             /** @description ACTIVITY_NOT_PUBLISHED, REGISTRATION_CLOSED, LEVEL_NOT_ALLOWED, MEMBER_NOT_ACTIVE, BOOKING_BLOCKED, INACTIVITY_PERIOD, MEMBER_LEAVING */
             422: {
@@ -43359,7 +43368,9 @@ export interface operations {
     };
     memberDetail: {
         parameters: {
-            query?: never;
+            query?: {
+                dogId?: string;
+            };
             header?: never;
             path: {
                 activityId: string;
@@ -43404,7 +43415,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description NOT_FOUND */
+            /** @description NOT_FOUND, DOG_NOT_ACCESSIBLE */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -52752,7 +52763,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description MEMBER_ERASED */
+            /** @description MEMBER_ERASED, EMAIL_EXISTS */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -52761,7 +52772,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description MEMBER_NOT_LEFT */
+            /** @description MEMBER_NOT_LEFT, MEMBER_NOT_ACTIVE */
             422: {
                 headers: {
                     [name: string]: unknown;

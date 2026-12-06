@@ -70,6 +70,8 @@
     }
   },
   "reactivation": {
+    "loginLabel": "Email for member reactivation",
+    "emailConflict": "Another account or member record already uses this address. Review the first contact email before reactivating the member.",
     "title": "Reactivate member",
     "description": "Reactivation does not charge an entry fee. Dogs remain inactive until they are reactivated individually from their records.",
     "plan": "Plan",

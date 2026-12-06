@@ -14,6 +14,11 @@
     "fullWaitlist": "Completa · ⏳{waiting}"
   },
   "detail": {
+    "unassigned": "Pendiente de asignar el perro",
+    "chooseDog": "Seleccionar el perro en Actividades",
+    "previousPlace": "La inscripción anterior se guardó sin perro. Selecciona el perro que ya tenía la plaza antes de inscribir a otro.",
+    "assignDog": "Asignar la plaza a {dog}",
+    "assigned": "Plaza asignada a {dog}",
     "title": "Actividad",
     "back": "Volver",
     "backGlyph": "‹",

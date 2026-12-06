@@ -66,6 +66,8 @@ export interface StoredActivity {
  * sparse `fields` omits them); `waitlistRank` is derived at read time.
  */
 export interface StoredRegistration {
+  dogId?: string;
+  dogName?: string;
   activityId: string;
   cancelReason: NonNullable<ActivityRegistrationListItem["cancelReason"]> | null;
   cancelledAt: string | null;
@@ -718,6 +720,7 @@ export function registrationResource(
   locale: string,
 ): ActivityRegistration {
   return {
+    ...(registration.dogId && { dogId: registration.dogId, dogName: registration.dogName }),
     activity: registeredActivity(activity, locale),
     activityId: activity.id,
     cancellableUntil: cancellableUntil(activity),
@@ -752,7 +755,9 @@ export function registrationListItem(
     // `null` until the registration is cancelled, as the api sends them.
     cancelReason: registration.cancelReason,
     cancelledAt: registration.cancelledAt,
-    member: registration.member,
+    member: registration.dogName
+      ? { ...registration.member, dogNames: [registration.dogName] }
+      : registration.member,
     origin: registration.origin,
     position: registration.position,
     registeredAt: registration.registeredAt,
@@ -800,10 +805,14 @@ export function memberActivityDetail(
   locale: string,
   memberId: string,
   waitlistModule: boolean,
+  dog?: { id: string; name: string },
 ): MemberActivityDetail {
-  const mine = liveRegistrations(activity.id).find(
-    (registration) => registration.member.id === memberId,
+  const matches = liveRegistrations(activity.id).filter(
+    (registration) =>
+      registration.member.id === memberId &&
+      (!dog || !registration.dogId || dog.id === registration.dogId),
   );
+  const mine = matches.length === 1 ? matches[0] : undefined;
   return {
     allRings: isAllRings(activity),
     cancellableUntil: cancellableUntil(activity),
@@ -819,6 +828,8 @@ export function memberActivityDetail(
     longDescriptionHtml: localized(activity.longDescriptionI18n, locale),
     maxPlaces: activity.maxPlaces,
     minPlaces: activity.minPlaces,
+    ...(dog && { selectedDogName: dog.name }),
+    chooseDog: matches.length > 1,
     myRegistration: mine === undefined ? null : registrationResource(mine, activity, locale),
     registrationFrom: activity.registrationFrom ?? dateOf(activity),
     registrationOpen: registrationOpen(activity),

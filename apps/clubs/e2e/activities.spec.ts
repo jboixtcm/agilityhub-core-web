@@ -50,6 +50,9 @@ test.describe("E4-W04 activities in the app", () => {
     await page.getByRole("link", { name: "Activitats", exact: true }).click();
     await page.waitForURL("**/reservar");
     const block = page.getByRole("region", { name: "Properes activitats" });
+    await expect(block.getByRole("link", { name: /Torneig d'Estiu 2026/u })).toContainText(
+      "Pendent d’assignar el gos",
+    );
     await expect(block.getByRole("link", { name: /Seminari de handling/u })).toContainText(
       "Seminari de handling · ds 12/09 · 9:00–13:00",
     );
@@ -62,7 +65,11 @@ test.describe("E4-W04 activities in the app", () => {
     await page.screenshot({ path: resolve(evidenceDirectory, "04-activitats-375.png") });
 
     await block.getByRole("link", { name: /Seminari de handling/u }).click();
-    await page.waitForURL("**/activitats/activity-seminari-handling");
+    await page.waitForURL(
+      (url) =>
+        url.pathname === "/activitats/activity-seminari-handling" &&
+        url.searchParams.get("dogId") === "dog-duna",
+    );
     await expect(page.getByRole("heading", { name: "Seminari de handling" })).toBeVisible();
     await expect(page.getByText("6 places lliures de 12")).toBeVisible();
     await page.screenshot({ path: resolve(evidenceDirectory, "activitat-detall-375.png") });

@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { activityHref } from "../activities/shared";
 import { DogChips, type DogChipLabels } from "../booking/DogChips";
 import { errorText, navigateInApp, type Translate, useLoader } from "../booking/shared";
 import { readErrorText, writeParam } from "../instructor/shared";
@@ -134,7 +135,7 @@ export function HistoryPage({ client }: { client: ApiClient }) {
         items: data.items.map((item) => {
           let href: string | undefined;
           if (item.type === "ACTIVITY" && item.activityId != null)
-            href = `/activitats/${encodeURIComponent(item.activityId)}`;
+            href = activityHref(item.activityId, item.dogId);
           if (
             item.type === "CLASS" &&
             (item.state === "CANCELLED" || item.state === "CANCELLED_LATE") &&

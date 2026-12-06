@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw";
 
 import type { components } from "../generated/schema";
 
-import { mockBookableActivities } from "./activity-handlers";
+import { mockBookingActivityRows } from "./activity-handlers";
 import { activityState, endsAt, registrationResource } from "./fixtures/activities";
 import {
   bookableClasses,
@@ -149,8 +149,8 @@ function activityRows(locale: string, now: number): ReservationRow[] {
       {
         // api E5-T25: the registration's activity; no ring colour on an activity row.
         activityId: registration.activityId,
-        dogId: null,
-        dogName: null,
+        dogId: registration.dogId ?? null,
+        dogName: registration.dogName ?? null,
         endsAtLocal: summary.endsAtLocal,
         // S07 §4 `liveRegistrationsFor`: the row id is the registration's.
         id: registration.id,
@@ -355,7 +355,9 @@ export const bookingHandlers = [
     return HttpResponse.json({
       ...view,
       // S08 §6: the open activities of the dog's level (the app reads them from `/me/activities`).
-      activities: context.modules.includes("ACTIVITIES") ? mockBookableActivities(request) : null,
+      activities: context.modules.includes("ACTIVITIES")
+        ? mockBookingActivityRows(request, view.dog.id)
+        : null,
     });
   }),
   http.post("*/api/v1/seat-holds", async ({ request }) => {

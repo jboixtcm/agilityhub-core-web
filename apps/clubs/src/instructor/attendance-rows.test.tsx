@@ -130,3 +130,19 @@ it.each([undefined, null, "", "   "])(
     ).toBe("Laura + Duna");
   },
 );
+
+it("T-10-00 displays the names of multiple handlers without their imported member numbers", async () => {
+  const i18n = await createClubsI18n({
+    branding: canic,
+    browserLanguages: ["ca"],
+    initialNamespaces: ["instructor"],
+    storage: undefined,
+  });
+  expect(
+    studentName(i18n.t.bind(i18n), {
+      dogName: "Duna",
+      memberFirstName: "Nora",
+      handlerName: "Nora 101, Pol 102",
+    }),
+  ).toBe("Nora, Pol + Duna");
+});

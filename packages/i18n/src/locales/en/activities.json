@@ -14,6 +14,11 @@
     "fullWaitlist": "Full · ⏳{waiting}"
   },
   "detail": {
+    "unassigned": "Dog not yet assigned",
+    "chooseDog": "Select the dog in Activities",
+    "previousPlace": "The earlier registration has no dog assigned. Select the dog that already had the place before registering another.",
+    "assignDog": "Assign the place to {dog}",
+    "assigned": "Place assigned to {dog}",
     "title": "Activity",
     "back": "Go back",
     "backGlyph": "‹",

@@ -1,3 +1,4 @@
+import { displayHandlerName } from "@agilityhub/api-client";
 import {
   type ApiClient,
   type components,
@@ -96,7 +97,7 @@ export function StudentRecordPage({
   }
 
   const { dog, level, member, metrics } = card.data;
-  const handler = dog.handlerName?.trim() ?? "";
+  const handler = displayHandlerName(dog.handlerName);
   const guide = handler === "" ? member.firstName : handler;
   const age = dog.ageYears == null ? undefined : t("instructor:card.age", { count: dog.ageYears });
   const breed = dog.breed ?? undefined;

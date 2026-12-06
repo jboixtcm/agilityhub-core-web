@@ -225,6 +225,7 @@ export function MemberLeaveDrawer({
   };
   const errorMessage = useMemo(() => {
     if (failure === undefined) return undefined;
+    if (isApiError(failure, "EMAIL_EXISTS")) return t("admin-census:reactivation.emailConflict");
     if (isInProgress(failure)) return t("common:inProgress");
     if (isApiError(failure, "LEAVE_DATE_INVALID"))
       return t("admin-census:leave.errors.dateInvalid");
@@ -569,6 +570,11 @@ export function MemberLeaveDrawer({
           {errorMessage === undefined || invoiceDateRefused ? null : (
             <p role="alert">{errorMessage}</p>
           )}
+          {!neverValidated && member.accountId == null && member.contactEmails[0]?.email ? (
+            <p>
+              {t("admin-census:reactivation.loginLabel")} · {member.contactEmails[0].email}
+            </p>
+          ) : null}
           {billing && !neverValidated ? (
             <>
               <FormField id="reactivation-plan" label={t("admin-census:reactivation.plan")}>

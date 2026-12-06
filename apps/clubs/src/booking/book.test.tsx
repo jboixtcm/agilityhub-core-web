@@ -72,7 +72,7 @@ describe("T-08-37 screen 04 «Reservar»: every row state with its mockup badge 
     expect(await screen.findByText("Lliga de prova")).toBeVisible();
     expect(screen.getByText("Lliga de prova").closest("a")).toHaveAttribute(
       "href",
-      "/activitats/league-one",
+      "/activitats/league-one?dogId=dog-duna",
     );
     expect(screen.getByRole("link", { name: /Lliga de prova/u })).toHaveTextContent(
       "en llista d'espera",

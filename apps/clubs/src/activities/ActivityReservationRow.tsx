@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import "./activities.css";
-import { type ActivityRegistrationSummary, useMeActivities } from "./shared";
+import { activityHref, type ActivityRegistrationSummary, useMeActivities } from "./shared";
 
 /**
  * Activity row of screen 03 «Les meves reserves» (S07 §2, R-07-11): «{title}» + «inscrita» /
@@ -27,11 +27,14 @@ export function ActivityReservationRow({
     <Card className="activity-row activity-row--reservation">
       <a
         className="activity-row__body activity-row__body--two-lines"
-        href={`/activitats/${activity.id}`}
+        href={activityHref(activity.id, registration.dogId)}
       >
         <span className="activity-row__line">
           <Icon aria-hidden="true" className="activity-row__icon" name="flag" />
-          <strong className="activity-row__title">{activity.title}</strong>
+          <strong className="activity-row__title">
+            {activity.title}
+            {registration.dogName && ` · ${registration.dogName}`}
+          </strong>
           <Badge tone={registration.state === "WAITLISTED" ? "warning" : "success"}>
             {t(`enums:activityRegistrationState.${registration.state}`)}
           </Badge>

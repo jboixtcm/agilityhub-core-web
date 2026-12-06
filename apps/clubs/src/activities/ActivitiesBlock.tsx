@@ -4,10 +4,10 @@ import { AppBar, Badge, Button, Card, Icon, Skeleton, useBranding } from "@agili
 import { useTranslation } from "react-i18next";
 
 import "./activities.css";
-import { type ActivityRow, useMeActivities } from "./shared";
+import { activityHref, type ActivityRow, useMeActivities } from "./shared";
 
 type BlockRow = Pick<ActivityRow, "id" | "title" | "startsAtLocal" | "freeSeats" | "waiting"> & {
-  rowState: ActivityRow["rowState"] | "WAITLISTED" | "REGISTERED";
+  rowState: ActivityRow["rowState"] | "WAITLISTED" | "REGISTERED" | "DOG_UNASSIGNED";
   startTime?: string | null;
   endTime?: string | null;
 };
@@ -15,6 +15,8 @@ type BlockRow = Pick<ActivityRow, "id" | "title" | "startsAtLocal" | "freeSeats"
 function RowBadge({ row }: { row: BlockRow }) {
   const { t } = useTranslation(["activities", "enums"]);
   switch (row.rowState) {
+    case "DOG_UNASSIGNED":
+      return <Badge tone="info">{t("activities:detail.unassigned")}</Badge>;
     case "REGISTERED":
       return <Badge tone="info">{t("enums:reservationState.REGISTERED")}</Badge>;
     case "WAITLISTED":
@@ -49,7 +51,13 @@ function RowBadge({ row }: { row: BlockRow }) {
  * hours are the row's `startTime`–`endTime` (R-07-13); without an end only the start (the
  * mockup's «9:00» row), and a `null` start prints none, so a date-only activity never reads «0:00».
  */
-export function ActivityBlockRow({ row }: { row: BlockRow }) {
+export function ActivityBlockRow({
+  row,
+  dogId,
+}: {
+  row: BlockRow;
+  dogId?: string | null | undefined;
+}) {
   const formats = useClubFormats();
   const { t } = useTranslation("activities");
   const inert = row.rowState === "FULL" || row.rowState === "NOT_BOOKABLE";
@@ -76,7 +84,7 @@ export function ActivityBlockRow({ row }: { row: BlockRow }) {
           {content}
         </div>
       ) : (
-        <a className="activity-row__body" href={`/activitats/${row.id}`}>
+        <a className="activity-row__body" href={activityHref(row.id, dogId)}>
           {content}
           <Icon aria-hidden="true" className="activity-row__chevron" name="chev" />
         </a>
@@ -116,10 +124,16 @@ export function ActivitiesBlock({ client, dogId }: { client: ApiClient; dogId?: 
   if (activities.status === "loading") {
     return <Skeleton height="2.75rem" label={t("activities:block.loading")} />;
   }
-  return <BookableActivities rows={activities.data.bookable} />;
+  return <BookableActivities dogId={dogId} rows={activities.data.bookable} />;
 }
 
-export function BookableActivities({ rows }: { rows: readonly BlockRow[] }) {
+export function BookableActivities({
+  rows,
+  dogId,
+}: {
+  rows: readonly BlockRow[];
+  dogId?: string | null | undefined;
+}) {
   const { t } = useTranslation("activities");
   const branding = useBranding();
   if (!branding.modules.includes("ACTIVITIES") || rows.length === 0) return null;
@@ -129,7 +143,7 @@ export function BookableActivities({ rows }: { rows: readonly BlockRow[] }) {
         {t("activities:block.title")}
       </h2>
       {rows.map((row) => (
-        <ActivityBlockRow key={row.id} row={row} />
+        <ActivityBlockRow dogId={dogId} key={row.id} row={row} />
       ))}
     </section>
   );

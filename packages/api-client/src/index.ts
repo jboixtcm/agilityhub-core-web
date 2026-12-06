@@ -131,6 +131,7 @@ export { readRingActiveSetup, readRingSetups, ringSetupSummary } from "./ring-se
 export {
   STUDENT_SEARCH_PAGE_SIZE,
   type StudentSearchDog,
+  displayHandlerName,
   studentSearchGuide,
   useStudentSearch,
 } from "./student-search";

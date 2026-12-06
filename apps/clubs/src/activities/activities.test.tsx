@@ -935,3 +935,24 @@ describe("E7-W07 step 4 (CONVENCIONS_API §7, E74, E80, E85): 13's registration 
     expect(sent[4]?.key).not.toBe(sent[0]?.key);
   });
 });
+
+it("T-07-16 opens the selected dog's detail and assigns a previous place without creating a registration", async () => {
+  await renderWith(
+    <ActivityDetailPage activityId={TOURNAMENT} client={client()} dogId="dog-duna" />,
+  );
+  const assign = await screen.findByRole("button", { name: "Assigna la plaça a Duna" });
+  fireEvent.click(assign);
+  await screen.findByText("Plaça assignada a Duna");
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: "Assigna la plaça a Duna" })).toBeNull();
+  });
+  const api = client();
+  const first = await api.GET("/me/activities/{activityId}", {
+    params: { path: { activityId: TOURNAMENT }, query: { dogId: "dog-duna" } },
+  });
+  const second = await api.GET("/me/activities/{activityId}", {
+    params: { path: { activityId: TOURNAMENT }, query: { dogId: "dog-rock" } },
+  });
+  expect(first.data?.myRegistration?.dogId).toBe("dog-duna");
+  expect(second.data?.myRegistration).toBeNull();
+});

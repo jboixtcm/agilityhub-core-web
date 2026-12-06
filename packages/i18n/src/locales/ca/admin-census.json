@@ -70,6 +70,8 @@
     }
   },
   "reactivation": {
+    "loginLabel": "Correu per reactivar l’abonat",
+    "emailConflict": "Aquest correu ja consta en un altre compte o fitxa. Revisa el primer correu de contacte abans de reactivar l’abonat.",
     "title": "Reactiva l'abonat",
     "description": "La reactivació no cobra entrada. Els gossos continuaran inactius fins que es reactivin un per un des de la seva fitxa.",
     "plan": "Modalitat",

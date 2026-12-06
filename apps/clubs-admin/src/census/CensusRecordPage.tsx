@@ -845,6 +845,14 @@ function MemberSummary({
                 ) : null}
               </DataRow>
             )}
+            {member.status === "LEFT" &&
+            member.memberNumber != null &&
+            member.accountId == null &&
+            member.contactEmails[0]?.email ? (
+              <DataRow label={t("admin-census:reactivation.loginLabel")}>
+                {member.contactEmails[0].email}
+              </DataRow>
+            ) : null}
             <DataRow label={t("admin-census:member.fields.contact")}>{contact}</DataRow>
             {modules.includes("BILLING") ? (
               <DataRow label={t("admin-census:member.fields.plan")}>
