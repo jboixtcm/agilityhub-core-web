@@ -936,8 +936,8 @@ describe("E7-W07 step 4 (CONVENCIONS_API §7, E74, E80, E85): 13's registration 
   });
 });
 
-it("T-07-16 opens the selected dog's detail and assigns a previous place without creating a registration", async () => {
-  await renderWith(
+it("T-07-16 assigns the existing place and registers a second dog for the same activity", async () => {
+  const firstView = await renderWith(
     <ActivityDetailPage activityId={TOURNAMENT} client={client()} dogId="dog-duna" />,
   );
   const assign = await screen.findByRole("button", { name: "Assigna la plaça a Duna" });
@@ -955,4 +955,20 @@ it("T-07-16 opens the selected dog's detail and assigns a previous place without
   });
   expect(first.data?.myRegistration?.dogId).toBe("dog-duna");
   expect(second.data?.myRegistration).toBeNull();
+
+  firstView.unmount();
+  await renderWith(<ActivityDetailPage activityId={TOURNAMENT} client={api} dogId="dog-rock" />);
+  fireEvent.click(await screen.findByRole("button", { name: "INSCRIU-M'HI" }));
+  await screen.findByText("T'hi has inscrit");
+  const places = await api.GET("/me/activities");
+  expect(places.data?.mine.filter((row) => row.activityId === TOURNAMENT)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        dogId: "dog-duna",
+        id: first.data?.myRegistration?.id,
+        state: "ACTIVE",
+      }),
+      expect.objectContaining({ dogId: "dog-rock", state: "ACTIVE" }),
+    ]),
+  );
 });

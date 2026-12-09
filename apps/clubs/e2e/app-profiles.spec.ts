@@ -61,8 +61,8 @@ for (const width of [375, 1280]) {
     page.on("request", (request) => {
       if (request.url().includes("/auth/handoff")) handoffs.push(request.url());
     });
-    await page.goto(`${baseUrl}/entrar`);
-    await page.getByLabel("Correu electrònic").fill("estel.rius@example.test");
+    await page.goto(`${baseUrl}/entrar?email=estel.rius%40example.test`);
+    await expect(page.getByLabel("Correu electrònic")).toHaveValue("estel.rius@example.test");
     await page.getByLabel("Contrasenya", { exact: true }).fill("secret-password");
     await page.getByRole("button", { name: "ENTRA", exact: true }).click();
     await page.waitForURL("**/perfil-acces");
