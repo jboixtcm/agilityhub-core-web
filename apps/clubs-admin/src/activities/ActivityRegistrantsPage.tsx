@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Icon,
+  Modal,
   type Tone,
   UniversalList,
   type UniversalFilter,
@@ -31,12 +32,13 @@ interface ListData {
 type RegistrantMember = NonNullable<ActivityRegistrationListItem["member"]>;
 type RegistrationState = NonNullable<ActivityRegistrationListItem["state"]>;
 
-const DEFAULT_COLUMNS = ["member", "state", "registeredAt", "origin"];
+const DEFAULT_COLUMNS = ["member", "dogName", "state", "registeredAt", "origin"];
 /**
  * The response keys each column reads; the state chip shows the
  * live `waitlistRank`, never the stored `position` (it keeps gaps, R-07-08, api E5-T20).
  */
 const COLUMN_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  dogName: ["dogName"],
   member: ["member"],
   origin: ["origin"],
   registeredAt: ["registeredAt"],
@@ -113,7 +115,7 @@ function useRegistrantMembers(client: ApiClient, activityId: string, needed: boo
 }
 
 function memberLabel(member: RegistrantMember): string {
-  return [member.fullName, member.dogNames?.join(", ")].filter(Boolean).join(" · ");
+  return member.fullName;
 }
 
 function visibleColumns(columns: string[]): string[] {
@@ -156,6 +158,42 @@ export function ActivityRegistrantsPage({
   const { t } = useTranslation(["admin-activities", "census", "enums", "errors"]);
   const formats = useClubFormats();
   const listExport = useListExport(client);
+  const [selectedId, setSelectedId] = useState(() =>
+    new URLSearchParams(window.location.search).get("registrationId"),
+  );
+  const [selected, setSelected] = useState<ActivityRegistrationListItem>();
+  const [detailFailed, setDetailFailed] = useState(false);
+  useEffect(() => {
+    if (!selectedId) return;
+    let current = true;
+    void client
+      .GET("/activities/{id}/registrations", {
+        params: { path: { id: activityId }, query: { filter: [`id:eq:${selectedId}`], size: 20 } },
+      })
+      .then(
+        (response) => {
+          if (!current) return;
+          const row = response.data?.items.find((item) => item.registrationId === selectedId);
+          setSelected(row);
+          setDetailFailed(!row);
+        },
+        () => {
+          if (current) setDetailFailed(true);
+        },
+      );
+    return () => {
+      current = false;
+    };
+  }, [activityId, client, selectedId]);
+  const openRegistration = (id: string | null) => {
+    setSelected(undefined);
+    setDetailFailed(false);
+    setSelectedId(id);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("registrationId", id);
+    else url.searchParams.delete("registrationId");
+    window.history.replaceState(null, "", url);
+  };
   const [sheetPending, setSheetPending] = useState(false);
   const [sheetFailed, setSheetFailed] = useState(false);
   const [activity, setActivity] = useState<Activity>();
@@ -269,6 +307,12 @@ export function ActivityRegistrantsPage({
         render: (item: ActivityRegistrationListItem) =>
           item.member === undefined ? null : memberLabel(item.member),
         sortKey: "memberLastName",
+      },
+      {
+        key: "dogName",
+        label: t("admin-activities:registrants.columns.dogName"),
+        render: (item: ActivityRegistrationListItem) =>
+          item.dogName ?? t("admin-activities:registrants.unassigned"),
       },
       {
         key: "state",
@@ -467,6 +511,33 @@ export function ActivityRegistrantsPage({
         )}
         {sheetFailed && <p role="alert">{t("admin-activities:registrants.leagueFailed")}</p>}
       </header>
+      {selectedId && !selected && !detailFailed && <p role="status">{t("census:list.loading")}</p>}
+      {detailFailed && <p role="alert">{t("admin-activities:registrants.error")}</p>}
+      {selected && (
+        <Modal
+          open
+          closeLabel={t("admin-activities:common.close")}
+          onClose={() => {
+            openRegistration(null);
+          }}
+          title={selected.dogName ?? t("admin-activities:registrants.unassigned")}
+        >
+          <p>{selected.member?.fullName}</p>
+          {selected.state && <p>{stateLabel(selected, selected.state)}</p>}
+          {selected.registeredAt && <p>{formats.formatDateTime(selected.registeredAt)}</p>}
+          {selected.origin && <p>{t(`enums:activityOrigin.${selected.origin}`)}</p>}
+          {!readOnly && selected.member && (
+            <Button
+              onClick={() => {
+                if (selected.member)
+                  onNavigate(`/abonats/${encodeURIComponent(selected.member.id)}`);
+              }}
+            >
+              {t("admin-activities:registrants.open", { name: selected.member.fullName })}
+            </Button>
+          )}
+        </Modal>
+      )}
       <UniversalList<ActivityRegistrationListItem>
         // Only the admin's own filters: the core never echoes the path's `activityId` (S07 «Canvis»
         // 26-09, api E5-T20).
@@ -511,15 +582,14 @@ export function ActivityRegistrantsPage({
         onRetry={() => {
           setReload((value) => value + 1);
         }}
-        // The member record is ADMIN-only: an INSTRUCTOR reads the rows as plain text.
-        {...(readOnly
-          ? {}
-          : {
-              onRowActivate: (item: ActivityRegistrationListItem) => {
-                if (item.member !== undefined) onNavigate(`/abonats/${item.member.id}`);
-              },
-              rowHref: (item: ActivityRegistrationListItem) => `/abonats/${item.member?.id ?? ""}`,
-            })}
+        onRowActivate={(item) => {
+          openRegistration(item.registrationId);
+        }}
+        rowHref={(item) => {
+          const url = new URL(window.location.href);
+          url.searchParams.set("registrationId", item.registrationId);
+          return url.pathname + url.search;
+        }}
         onStateChange={update}
         rowKey={(item) => item.registrationId}
         rows={data?.items ?? []}

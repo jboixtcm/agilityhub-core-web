@@ -205,14 +205,16 @@
       "member": "Member",
       "state": "Status",
       "registeredAt": "Registration date",
-      "origin": "Origin"
+      "origin": "Origin",
+      "dogName": "Dog"
     },
     "filters": {
       "state": "Status",
       "origin": "Origin",
       "registeredAt": "Registration date",
       "memberId": "Member"
-    }
+    },
+    "unassigned": "Dog awaiting assignment"
   },
   "placements": {
     "title": "Placements",

@@ -205,14 +205,16 @@
       "member": "Abonado",
       "state": "Estado",
       "registeredAt": "Fecha de inscripción",
-      "origin": "Origen"
+      "origin": "Origen",
+      "dogName": "Perro"
     },
     "filters": {
       "state": "Estado",
       "origin": "Origen",
       "registeredAt": "Fecha de inscripción",
       "memberId": "Abonado"
-    }
+    },
+    "unassigned": "Perro pendiente de asignar"
   },
   "placements": {
     "title": "Colocaciones",

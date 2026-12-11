@@ -201,6 +201,8 @@ function activityValues(activity: StoredActivity, field: string): string[] | und
 
 function registrationValues(registration: StoredRegistration, field: string): string[] | undefined {
   switch (field) {
+    case "id":
+      return [registration.id];
     case "activityId":
       return [registration.activityId];
     case "state":
@@ -287,7 +289,7 @@ const ACTIVITY_FIELDS = [
   "upcoming",
   "registrationOpen",
 ];
-const REGISTRATION_FIELDS = ["state", "origin", "registeredAt", "memberId"];
+const REGISTRATION_FIELDS = ["id", "state", "origin", "registeredAt", "memberId"];
 // `GET /activity-registrations/export` also takes `activityId` (the activity's registrants).
 const REGISTRATION_EXPORT_FIELDS = ["activityId", ...REGISTRATION_FIELDS];
 /**
@@ -295,6 +297,7 @@ const REGISTRATION_EXPORT_FIELDS = ["activityId", ...REGISTRATION_FIELDS];
  * `fields` accepts; the core always sends `registrationId`.
  */
 const REGISTRATION_ITEM_KEYS = [
+  "dogName",
   "cancelReason",
   "cancelledAt",
   "member",
@@ -633,6 +636,7 @@ export function mockBookingActivityRows(request: Request, dogId: string) {
     return [
       {
         ...activityRow(activity, readerLocale(request), hasModule("WAITLIST")),
+        registrationId: registration.dogId ? registration.id : null,
         rowState: !registration.dogId
           ? "DOG_UNASSIGNED"
           : registration.state === "WAITLISTED"
@@ -1195,30 +1199,41 @@ export const activityHandlers = [
     if (disabled !== undefined) return disabled;
     const locale = readerLocale(request);
     const mine = liveActivityRegistrations();
-    const bookable = mockBookableActivities(request, mine);
+    const selectedId = new URL(request.url).searchParams.get("dogId");
+    const bookable = selectedId
+      ? mockBookingActivityRows(request, selectedId).filter(
+          (row) => row.rowState !== "REGISTERED" && row.rowState !== "WAITLISTED",
+        )
+      : mockBookableActivities(request, mine);
     return HttpResponse.json({
       bookable,
-      mine: mine.flatMap((registration) => {
-        const activity = findActivity(registration.activityId);
-        if (activity === undefined || Date.parse(endsAt(activity)) <= Date.now()) return [];
-        const resource = registrationResource(registration, activity, locale);
-        return [
-          {
-            activity: resource.activity,
-            activityId: resource.activityId,
-            dogId: resource.dogId,
-            dogName: resource.dogName,
-            cancellableUntil: resource.cancellableUntil,
-            cancellation: resource.cancellation ?? null,
-            id: resource.id,
-            origin: resource.origin,
-            position: resource.position ?? null,
-            registeredAt: resource.registeredAt,
-            state: resource.state,
-            waitlistRank: resource.waitlistRank,
-          },
-        ];
-      }),
+      mine: mine
+        .filter(
+          (r) =>
+            !new URL(request.url).searchParams.get("dogId") ||
+            new URL(request.url).searchParams.get("dogId") === r.dogId,
+        )
+        .flatMap((registration) => {
+          const activity = findActivity(registration.activityId);
+          if (activity === undefined || Date.parse(endsAt(activity)) <= Date.now()) return [];
+          const resource = registrationResource(registration, activity, locale);
+          return [
+            {
+              activity: resource.activity,
+              activityId: resource.activityId,
+              dogId: resource.dogId,
+              dogName: resource.dogName,
+              cancellableUntil: resource.cancellableUntil,
+              cancellation: resource.cancellation ?? null,
+              id: resource.id,
+              origin: resource.origin,
+              position: resource.position ?? null,
+              registeredAt: resource.registeredAt,
+              state: resource.state,
+              waitlistRank: resource.waitlistRank,
+            },
+          ];
+        }),
     });
   }),
   http.get("*/api/v1/me/activities/:activityId", ({ params, request }) => {
@@ -1236,14 +1251,16 @@ export const activityHandlers = [
     const dogId = new URL(request.url).searchParams.get("dogId");
     const dog = dogId ? findDog(dogId) : undefined;
     if (dogId && !dog) return apiError("DOG_NOT_ACCESSIBLE", "Dog not accessible", 404);
-    return HttpResponse.json(
-      memberActivityDetail(
-        activity,
-        readerLocale(request),
-        currentMemberId(),
-        hasModule("WAITLIST"),
-        dog,
-      ),
+    const detail = memberActivityDetail(
+      activity,
+      readerLocale(request),
+      currentMemberId(),
+      hasModule("WAITLIST"),
+      dog,
+      new URL(request.url).searchParams.get("registrationId"),
     );
+    if (new URL(request.url).searchParams.has("registrationId") && !detail.myRegistration)
+      return apiError("NOT_FOUND", "Registration not available", 404);
+    return HttpResponse.json(detail);
   }),
 ];

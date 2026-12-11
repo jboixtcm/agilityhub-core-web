@@ -27,13 +27,13 @@ export function ActivityReservationRow({
     <Card className="activity-row activity-row--reservation">
       <a
         className="activity-row__body activity-row__body--two-lines"
-        href={activityHref(activity.id, registration.dogId)}
+        href={activityHref(activity.id, registration.dogId, registration.id)}
       >
         <span className="activity-row__line">
           <Icon aria-hidden="true" className="activity-row__icon" name="flag" />
           <strong className="activity-row__title">
             {activity.title}
-            {registration.dogName && ` · ${registration.dogName}`}
+            {` · ${registration.dogName ?? t("activities:detail.unassigned")}`}
           </strong>
           <Badge tone={registration.state === "WAITLISTED" ? "warning" : "success"}>
             {t(`enums:activityRegistrationState.${registration.state}`)}

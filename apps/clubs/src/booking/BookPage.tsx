@@ -325,8 +325,10 @@ export function BookPage({ client }: { client: ApiClient }) {
         </p>
       ) : null}
       <p className="booking-screen__intro">{t("booking:intro")}</p>
-      {Array.isArray(data.activities) &&
-      data.activities.every((row) => Object.hasOwn(row, "rowState")) ? (
+      {dogId !== null && dogId !== dog.id ? (
+        <Skeleton height="2.75rem" label={t("booking:classes.loading")} />
+      ) : Array.isArray(data.activities) &&
+        data.activities.every((row) => Object.hasOwn(row, "rowState")) ? (
         <BookableActivities dogId={dog.id} rows={data.activities} />
       ) : (
         <ActivitiesBlock client={client} dogId={dog.id} />

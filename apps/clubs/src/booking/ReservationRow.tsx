@@ -3,10 +3,14 @@ import { Badge, Card, Icon, useBranding } from "@agilityhub/ui";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
+import { activityHref } from "../activities/shared";
+
 import { localParts, type ReservationRowData } from "./shared";
 
 /** The row's link: 07 for a class, the waiting entry's detail, the training's (S09, E5-W02). */
 function href(row: ReservationRowData, modules: readonly string[]): string | undefined {
+  if (row.type === "ACTIVITY" && row.activityId && modules.includes("ACTIVITIES"))
+    return activityHref(row.activityId, row.dogId, row.id);
   if (row.type === "CLASS") return `/reserves/${encodeURIComponent(row.id)}`;
   if (row.type === "CLASS_WAITLIST" && modules.includes("WAITLIST")) {
     return `/espera/${encodeURIComponent(row.id)}`;
@@ -34,7 +38,7 @@ function hiddenHours(row: ReservationRowData): number | undefined {
  * (`dogName` is `null` when a dog is selected) and with more than one dog (`showDog`, V3).
  */
 export function ReservationRow({ row, showDog }: { row: ReservationRowData; showDog: boolean }) {
-  const { t } = useTranslation(["home", "enums"]);
+  const { t } = useTranslation(["home", "enums", "activities"]);
   const formats = useClubFormats();
   const branding = useBranding();
   const start = localParts(row.startsAtLocal);
@@ -61,9 +65,11 @@ export function ReservationRow({ row, showDog }: { row: ReservationRowData; show
   const second =
     extra === undefined ? place : t("home:reservations.join", { first: place, second: extra });
   const title =
-    !showDog || row.dogName === null || row.dogName === undefined
-      ? row.title
-      : t("home:reservations.withDog", { dogName: row.dogName, title: row.title });
+    row.type === "ACTIVITY" && !row.dogId
+      ? [row.title, t("activities:detail.unassigned")].join(" · ")
+      : !showDog || row.dogName === null || row.dogName === undefined
+        ? row.title
+        : t("home:reservations.withDog", { dogName: row.dogName, title: row.title });
   const link = href(row, branding.modules);
   const tone = row.state === "CONFIRMED" ? "success" : "warning";
   const content = (

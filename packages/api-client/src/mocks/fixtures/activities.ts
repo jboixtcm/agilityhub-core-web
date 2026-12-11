@@ -755,9 +755,11 @@ export function registrationListItem(
     // `null` until the registration is cancelled, as the api sends them.
     cancelReason: registration.cancelReason,
     cancelledAt: registration.cancelledAt,
-    member: registration.dogName
-      ? { ...registration.member, dogNames: [registration.dogName] }
-      : registration.member,
+    dogName: registration.dogName ?? null,
+    member: {
+      ...registration.member,
+      dogNames: registration.dogName ? [registration.dogName] : [],
+    },
     origin: registration.origin,
     position: registration.position,
     registeredAt: registration.registeredAt,
@@ -806,11 +808,13 @@ export function memberActivityDetail(
   memberId: string,
   waitlistModule: boolean,
   dog?: { id: string; name: string },
+  registrationId?: string | null,
 ): MemberActivityDetail {
   const matches = liveRegistrations(activity.id).filter(
     (registration) =>
       registration.member.id === memberId &&
-      (!dog || !registration.dogId || dog.id === registration.dogId),
+      (!dog || dog.id === registration.dogId) &&
+      (!registrationId || registration.id === registrationId),
   );
   const mine = matches.length === 1 ? matches[0] : undefined;
   return {
@@ -828,7 +832,14 @@ export function memberActivityDetail(
     longDescriptionHtml: localized(activity.longDescriptionI18n, locale),
     maxPlaces: activity.maxPlaces,
     minPlaces: activity.minPlaces,
-    ...(dog && { selectedDogName: dog.name }),
+    ...(dog && {
+      selectedDogId: dog.id,
+      selectedDogName: dog.name,
+      assignableRegistrationId: mine
+        ? null
+        : (liveRegistrations(activity.id).find((r) => r.member.id === memberId && !r.dogId)?.id ??
+          null),
+    }),
     chooseDog: matches.length > 1,
     myRegistration: mine === undefined ? null : registrationResource(mine, activity, locale),
     registrationFrom: activity.registrationFrom ?? dateOf(activity),

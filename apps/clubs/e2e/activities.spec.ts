@@ -32,6 +32,7 @@ async function login(page: Page) {
   await page.getByLabel("Contrasenya", { exact: true }).fill("secret-password");
   await page.getByRole("button", { exact: true, name: "ENTRA" }).click();
   await page.waitForURL("**/inici");
+  await expect(page.getByRole("region", { name: "Les meves reserves" })).toBeVisible();
 }
 
 test.beforeAll(() => {
@@ -77,7 +78,7 @@ test.describe("E4-W04 activities in the app", () => {
     await expect(page.getByText("T'hi has inscrit")).toBeVisible();
     await expect(page.getByRole("button", { name: "ANUL·LA LA INSCRIPCIÓ" })).toBeVisible();
 
-    await page.goto(`${baseUrl}/activitats/activity-taller-contactes`);
+    await page.goto(`${baseUrl}/activitats/activity-taller-contactes?dogId=dog-duna`);
     await page.getByRole("button", { name: "APUNTA'M A LA LLISTA D'ESPERA" }).click();
     const dialog = page.getByRole("dialog", {
       name: "Vols apuntar-te a la llista d'espera de Taller de contactes?",
@@ -86,6 +87,20 @@ test.describe("E4-W04 activities in the app", () => {
     await expect(page.getByText("Ets a la llista d'espera")).toBeVisible();
     await expect(page.getByText("en llista d'espera (3)")).toBeVisible();
     await page.screenshot({ path: resolve(evidenceDirectory, "activitat-llista-espera-375.png") });
+  });
+
+  test("assigns an existing place to the selected dog and cancels only that place", async ({
+    page,
+  }) => {
+    await login(page);
+    await expect(page.getByRole("region", { name: "Les meves reserves" })).toBeVisible();
+    await page.goto(`${baseUrl}/activitats/activity-torneig-estiu-2026?dogId=dog-duna`);
+    await page.getByRole("button", { name: "Assigna la plaça a Duna" }).click();
+    await expect(page.getByText("Plaça assignada a Duna")).toBeVisible();
+    await page.getByRole("button", { name: "ANUL·LA LA INSCRIPCIÓ" }).click();
+    const dialog = page.getByRole("dialog", { name: /Duna/u });
+    await dialog.getByRole("button", { name: "ANUL·LA LA INSCRIPCIÓ" }).click();
+    await expect(page.getByText("Inscripció anul·lada")).toBeVisible();
   });
 
   test("T-07-30 E4-W08 R-07-09/10 impersonated: the cancellation asks for «Motiu» and sends it", async ({
@@ -114,14 +129,14 @@ test.describe("E4-W04 activities in the app", () => {
     // E4-W16 step 1 (E47): the one-time code first, then the tab keeps the impersonated session.
     await page.goto(`${baseUrl}/entrar?handoff=mock-impersonation-handoff-e2e`);
     await page.waitForURL((url) => url.pathname === "/inici");
-    await page.goto(`${baseUrl}/activitats/activity-torneig-estiu-2026`);
+    await expect(page.getByRole("region", { name: "Les meves reserves" })).toBeVisible();
+    await page.goto(`${baseUrl}/activitats/activity-torneig-estiu-2026?dogId=dog-duna`);
     await expect(page.getByText("Estàs veient l'app com Laura Serra Vidal")).toBeVisible();
     await page.getByRole("button", { name: "INSCRIU-M'HI" }).click();
     await expect(page.getByText("T'hi has inscrit")).toBeVisible();
     await page.getByRole("button", { name: "ANUL·LA LA INSCRIPCIÓ" }).click();
-    const dialog = page.getByRole("dialog", {
-      name: "Vols anul·lar la inscripció a Torneig d'Estiu 2026?",
-    });
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Vols anul·lar la inscripció a Torneig d'Estiu 2026");
     const confirm = dialog.getByRole("button", { name: "ANUL·LA LA INSCRIPCIÓ" });
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Motiu").fill("Ho demana per telèfon");

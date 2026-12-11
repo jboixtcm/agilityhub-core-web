@@ -4,10 +4,12 @@ import { AppBar, Badge, Button, Card, Icon, Skeleton, useBranding } from "@agili
 import { useTranslation } from "react-i18next";
 
 import "./activities.css";
+import { ActivityReservationRow } from "./ActivityReservationRow";
 import { activityHref, type ActivityRow, useMeActivities } from "./shared";
 
 type BlockRow = Pick<ActivityRow, "id" | "title" | "startsAtLocal" | "freeSeats" | "waiting"> & {
-  rowState: ActivityRow["rowState"] | "WAITLISTED" | "REGISTERED" | "DOG_UNASSIGNED";
+  rowState: ActivityRow["rowState"] | "WAITLISTED" | "REGISTERED";
+  registrationId?: string | null;
   startTime?: string | null;
   endTime?: string | null;
 };
@@ -84,7 +86,10 @@ export function ActivityBlockRow({
           {content}
         </div>
       ) : (
-        <a className="activity-row__body" href={activityHref(row.id, dogId)}>
+        <a
+          className="activity-row__body"
+          href={activityHref(row.id, dogId, row.registrationId ?? undefined)}
+        >
           {content}
           <Icon aria-hidden="true" className="activity-row__chevron" name="chev" />
         </a>
@@ -124,7 +129,14 @@ export function ActivitiesBlock({ client, dogId }: { client: ApiClient; dogId?: 
   if (activities.status === "loading") {
     return <Skeleton height="2.75rem" label={t("activities:block.loading")} />;
   }
-  return <BookableActivities dogId={dogId} rows={activities.data.bookable} />;
+  return (
+    <>
+      {activities.data.mine.map((registration) => (
+        <ActivityReservationRow key={registration.id} registration={registration} />
+      ))}
+      <BookableActivities dogId={dogId} rows={activities.data.bookable} />
+    </>
+  );
 }
 
 export function BookableActivities({

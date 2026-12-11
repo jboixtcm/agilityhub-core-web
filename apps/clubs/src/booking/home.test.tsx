@@ -92,7 +92,7 @@ describe("screen 03 «Inici» (S08 §2, R-08-02, R-08-20, R-08-23)", () => {
       "Classe B+C · amb Duna | confirmada / Dilluns 3 · 18:50–19:50 · Central · Marc",
       "Entrenament · amb Rock | confirmada / Dimarts 4 · 8:00–8:30 · Muntanya",
       "Classe C i sup. · amb Duna | en llista d'espera / Dijous 6 · 20:00 · Carretera · t'avisarem si s'allibera plaça",
-      "Torneig d'Estiu 2026 | inscrita / Divendres 7 · 18:30–20:30 · totes les pistes",
+      "Torneig d'Estiu 2026 · Pendent d’assignar el gos | inscrita / Divendres 7 · 18:30–20:30 · totes les pistes",
       "Classe D i sup. · amb Rock | confirmada / Dilluns 10 · 19:00–20:00 · Muntanya · instructor: es mostra 24 h abans",
     ]);
     const links = [...document.querySelectorAll(".reservation-row, .activity-row")].map(
@@ -150,7 +150,7 @@ describe("screen 03 «Inici» (S08 §2, R-08-02, R-08-20, R-08-23)", () => {
     ]);
   });
 
-  it("a dog selected: its rows without « · amb …» and the member's activity still there (the api keeps it), its counters, and «Tots» brings them back", async () => {
+  it("a dog selected: its rows without « · amb …» and unassigned places hidden, its counters, and «Tots» brings them back", async () => {
     await renderHome();
     fireEvent.click(screen.getByRole("button", { name: "Duna · C" }));
     await waitFor(() => {
@@ -163,7 +163,6 @@ describe("screen 03 «Inici» (S08 §2, R-08-02, R-08-20, R-08-23)", () => {
     expect(reservationRows()).toEqual([
       "Classe B+C | confirmada / Dilluns 3 · 18:50–19:50 · Central · Marc",
       "Classe C i sup. | en llista d'espera / Dijous 6 · 20:00 · Carretera · t'avisarem si s'allibera plaça",
-      "Torneig d'Estiu 2026 | inscrita / Divendres 7 · 18:30–20:30 · totes les pistes",
     ]);
     expect(reservationRows().some((row) => row.includes("amb "))).toBe(false);
     expect(screen.getByRole("button", { name: "Duna · C" })).toHaveAttribute(
@@ -212,7 +211,7 @@ describe("screen 03 «Inici» (S08 §2, R-08-02, R-08-20, R-08-23)", () => {
       expect(reservationRows()).toEqual([
         "Classe B+C | confirmada / Dilluns 3 · 18:50–19:50 · Central · Marc",
         "Classe C i sup. | en llista d'espera / Dijous 6 · 20:00 · Carretera · t'avisarem si s'allibera plaça",
-        "Torneig d'Estiu 2026 | inscrita / Divendres 7 · 18:30–20:30 · totes les pistes",
+        "Torneig d'Estiu 2026 · Pendent d’assignar el gos | inscrita / Divendres 7 · 18:30–20:30 · totes les pistes",
       ]);
     });
     const bell = screen.getByRole("link", { name: "Avisos" });

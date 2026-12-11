@@ -8,9 +8,12 @@ export type ActivityRegistrationSummary = components["schemas"]["ActivityRegistr
 export type MemberActivityDetail = components["schemas"]["MemberActivityDetail"];
 export type ActivityState = components["schemas"]["Activity"]["state"];
 
-export function activityHref(activityId: string, dogId?: string | null) {
+export function activityHref(activityId: string, dogId?: string | null, registrationId?: string) {
   const path = `/activitats/${encodeURIComponent(activityId)}`;
-  return dogId ? `${path}?dogId=${encodeURIComponent(dogId)}` : path;
+  const query = new URLSearchParams();
+  if (dogId) query.set("dogId", dogId);
+  if (registrationId) query.set("registrationId", registrationId);
+  return query.size ? `${path}?${query.toString()}` : path;
 }
 
 /** A path segment decoded, or as it came when it is malformed (`/activitats/%E0`). */

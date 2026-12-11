@@ -72,7 +72,7 @@ export function HomePage({ client }: { client: ApiClient }) {
     branding.modules.includes("ACTIVITIES") &&
     shownHome?.reservations.some((row) => row.type === "ACTIVITY") === true;
   // S07 rows keep E4-W04's `ActivityReservationRow`: its registration comes from `mine[]`.
-  const activities = useMeActivities(client, activitiesEnabled);
+  const activities = useMeActivities(client, activitiesEnabled, dogId);
   const [notice, setNotice] = useState<PageNotice | undefined>(pageNotice);
   const logo = resolveBrandingLogo(branding.theme, { placement: "compact" });
   const { refetch } = home;
@@ -204,7 +204,9 @@ export function HomePage({ client }: { client: ApiClient }) {
           <h2 className="booking-section__title" id="home-reservations-title">
             {t("home:reservations.title")}
           </h2>
-          {data.reservations.length === 0 ? (
+          {busy ? (
+            <Skeleton height="3rem" label={t("home:reservations.title")} />
+          ) : data.reservations.length === 0 ? (
             <Card className="home-empty">
               <EmptyState
                 action={

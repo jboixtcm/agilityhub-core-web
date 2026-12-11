@@ -205,14 +205,16 @@
       "member": "Abonat",
       "state": "Estat",
       "registeredAt": "Data d'inscripció",
-      "origin": "Origen"
+      "origin": "Origen",
+      "dogName": "Gos"
     },
     "filters": {
       "state": "Estat",
       "origin": "Origen",
       "registeredAt": "Data d'inscripció",
       "memberId": "Abonat"
-    }
+    },
+    "unassigned": "Gos pendent d’assignar"
   },
   "placements": {
     "title": "Col·locacions",

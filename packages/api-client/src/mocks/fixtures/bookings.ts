@@ -713,7 +713,8 @@ export function meHome(
   }
   // S07 rows (ACTIVITIES): the member's live registrations belong to the member, not to a dog, so
   // the api's dog filter keeps them (`MemberHomeQuery`).
-  if (options.modules.includes("ACTIVITIES")) rows.push(...activityRows);
+  if (options.modules.includes("ACTIVITIES"))
+    rows.push(...activityRows.filter((row) => !dogId || row.dogId === dogId));
   rows.sort((left, right) =>
     (left.startsAt ?? left.startsAtLocal).localeCompare(right.startsAt ?? right.startsAtLocal),
   );

@@ -222,9 +222,9 @@ describe("T-07-30 app: block «Activitats» of 04, detail, rows of 03 and 25", (
     await renderWith(<HomeActivityReservations client={client()} fallback={<p>buit</p>} />);
     const section = await screen.findByRole("region", { name: "Les meves reserves" });
     const row = within(section).getByRole("link");
-    expect(row).toHaveAttribute("href", `/activitats/${TOURNAMENT}`);
+    expect(row.getAttribute("href")).toMatch(`/activitats/${TOURNAMENT}?registrationId=`);
     expect(row.textContent.replace(/\s+/gu, " ").trim()).toBe(
-      "Torneig d'Estiu 2026inscritaDivendres 7 · 18:30–20:30 · totes les pistes",
+      "Torneig d'Estiu 2026 · Pendent d’assignar el gosinscritaDivendres 7 · 18:30–20:30 · totes les pistes",
     );
     expect(row).not.toHaveTextContent(/ amb /u);
   });
@@ -257,7 +257,7 @@ describe("T-07-30 app: block «Activitats» of 04, detail, rows of 03 and 25", (
     await renderWith(<HomeActivityReservations client={client()} fallback={<p>buit</p>} />);
     const section = await screen.findByRole("region", { name: "Les meves reserves" });
     expect(within(section).getByRole("link").textContent.replace(/\s+/gu, " ").trim()).toBe(
-      "Lliga social — 3a jornadainscritaDissabte 19 · 9:00 · totes les pistes",
+      "Lliga social — 3a jornada · Pendent d’assignar el gosinscritaDissabte 19 · 9:00 · totes les pistes",
     );
   });
 
@@ -285,7 +285,7 @@ describe("T-07-30 app: block «Activitats» of 04, detail, rows of 03 and 25", (
     expect(await screen.findByText("Dissabte 17 d’octubre · 18:30–20:30 · Central")).toBeVisible();
   });
 
-  it("03: never shows a dog, even when the data carries one", async () => {
+  it("03: links to the registered dog and its place", async () => {
     const withDog = {
       activity: {
         endTime: "20:30",
@@ -298,19 +298,23 @@ describe("T-07-30 app: block «Activitats» of 04, detail, rows of 03 and 25", (
       },
       activityId: TOURNAMENT,
       cancellableUntil: "2026-08-07T16:30:00Z",
-      dog: { id: "dog-blat", name: "Blat" },
+      dogId: "dog-blat",
+      dogName: "Blat",
       id: "registration-dog",
       origin: "APP",
       registeredAt: "2026-07-02T08:00:00Z",
       state: "ACTIVE",
       waitlistRank: null,
-    } satisfies ActivityRegistrationSummary & { dog: { id: string; name: string } };
+    } satisfies ActivityRegistrationSummary;
     await renderWith(<ActivityReservationRow registration={withDog} />);
     const row = await screen.findByRole("link");
     expect(row.textContent.replace(/\s+/gu, " ").trim()).toBe(
-      "Torneig d'Estiu 2026inscritaDivendres 7 · 18:30–20:30 · totes les pistes",
+      "Torneig d'Estiu 2026 · BlatinscritaDivendres 7 · 18:30–20:30 · totes les pistes",
     );
-    expect(row).not.toHaveTextContent(/Blat/u);
+    expect(row).toHaveAttribute(
+      "href",
+      `/activitats/${TOURNAMENT}?dogId=dog-blat&registrationId=registration-dog`,
+    );
   });
 
   it("R-07-11 omits the block with an empty bookable[] and draws a NOT_BOOKABLE row inert", async () => {
@@ -639,7 +643,7 @@ describe("T-07-30 E4-W08 app detail follow-ups of the E4-W04 round-2 review", ()
     });
     await renderWith(<ActivityDetailPage activityId={TOURNAMENT} client={client()} />);
     expect(await screen.findByRole("button", { name: "ANUL·LA LA INSCRIPCIÓ" })).toBeVisible();
-    const heading = screen.getByRole("heading", { name: "Torneig d'Estiu 2026" });
+    const heading = screen.getByRole("heading", { name: /^Torneig d'Estiu 2026/u });
     expect(screen.queryByText(CONTACT_CLUB)).toBeNull();
 
     act(() => {
@@ -648,7 +652,7 @@ describe("T-07-30 E4-W08 app detail follow-ups of the E4-W04 round-2 review", ()
     expect(await screen.findByText(CONTACT_CLUB)).toBeVisible();
     expect(screen.queryByRole("button", { name: "ANUL·LA LA INSCRIPCIÓ" })).toBeNull();
     // The same heading element: the page re-evaluated the deadline, it was not mounted again.
-    expect(screen.getByRole("heading", { name: "Torneig d'Estiu 2026" })).toBe(heading);
+    expect(screen.getByRole("heading", { name: /^Torneig d'Estiu 2026/u })).toBe(heading);
   });
 
   it("R-07-09 checks the deadline again before opening the confirmation (a clock that jumped past it)", async () => {
@@ -747,7 +751,7 @@ describe("T-07-30 E4-W11 R-07-13 the app rows read the api's startTime/endTime (
     );
     const [reservation, block] = await screen.findAllByRole("link");
     expect(reservation?.textContent.replace(/\s+/gu, " ").trim()).toBe(
-      "Nit d'agilityinscritaDiumenge 9 · 0:00–2:00 · totes les pistes",
+      "Nit d'agility · Pendent d’assignar el gosinscritaDiumenge 9 · 0:00–2:00 · totes les pistes",
     );
     expect(block?.textContent.replace(/\s+/gu, " ").trim()).toBe(
       "Nit d'agility · dg 9 · 0:00–2:00Obertes",
@@ -769,7 +773,7 @@ describe("T-07-30 E4-W11 R-07-13 the app rows read the api's startTime/endTime (
     );
     const [reservation, block] = await screen.findAllByRole("link");
     expect(reservation?.textContent.replace(/\s+/gu, " ").trim()).toBe(
-      "Nit d'agilityinscritaDiumenge 9 · totes les pistes",
+      "Nit d'agility · Pendent d’assignar el gosinscritaDiumenge 9 · totes les pistes",
     );
     expect(block?.textContent.replace(/\s+/gu, " ").trim()).toBe("Nit d'agility · dg 9Obertes");
     expect(reservation).not.toHaveTextContent(/0:00/u);

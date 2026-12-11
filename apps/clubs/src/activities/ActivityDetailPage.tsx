@@ -66,14 +66,22 @@ function useBeforeDeadline(deadline: number) {
   return { before: now < deadline, recheck };
 }
 
-function useActivityDetail(client: ApiClient, activityId: string, dogId: string | null) {
+function useActivityDetail(
+  client: ApiClient,
+  activityId: string,
+  dogId: string | null,
+  registrationId: string | null,
+) {
   const [state, setState] = useState<LoadState<MemberActivityDetail>>({ status: "loading" });
   const [reload, setReload] = useState(0);
   useEffect(() => {
     let current = true;
     void client
       .GET("/me/activities/{activityId}", {
-        params: { path: { activityId }, query: dogId ? { dogId } : {} },
+        params: {
+          path: { activityId },
+          query: { ...(dogId && { dogId }), ...(registrationId && { registrationId }) },
+        },
       })
       .then(
         (result) => {
@@ -91,7 +99,7 @@ function useActivityDetail(client: ApiClient, activityId: string, dogId: string 
     return () => {
       current = false;
     };
-  }, [activityId, client, dogId, reload]);
+  }, [activityId, client, dogId, registrationId, reload]);
   const refetch = useCallback(() => {
     setReload((value) => value + 1);
   }, []);
@@ -130,15 +138,18 @@ export function ActivityDetailPage({
   client,
   impersonated = false,
   dogId = null,
+  registrationId = null,
 }: {
   activityId: string;
   client: ApiClient;
   impersonated?: boolean;
   dogId?: string | null;
+  registrationId?: string | null;
 }) {
   const { t } = useTranslation(["activities", "enums", "errors", "common"]);
   const formats = useClubFormats();
-  const detail = useActivityDetail(client, activityId, dogId);
+  const [currentRegistrationId, setCurrentRegistrationId] = useState(registrationId);
+  const detail = useActivityDetail(client, activityId, dogId, currentRegistrationId);
   const [dialog, setDialog] = useState<Dialog>();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
@@ -162,7 +173,7 @@ export function ActivityDetailPage({
         <a
           aria-label={t("activities:detail.back")}
           className="activities-screen__back"
-          href="/reservar"
+          href={dogId ? `/reservar?dogId=${encodeURIComponent(dogId)}` : "/reservar"}
         >
           <span aria-hidden="true">{t("activities:detail.backGlyph")}</span>
         </a>
@@ -203,6 +214,7 @@ export function ActivityDetailPage({
 
   const activity = detail.data;
   const mine = activity.myRegistration;
+  const selectedDogId = activity.selectedDogId ?? dogId;
   const dogName = activity.selectedDogName ?? mine?.dogName;
   const hours = activity.startTime ?? null;
   const place = !activity.location.atClub
@@ -239,7 +251,7 @@ export function ActivityDetailPage({
     setFeedback(undefined);
     const body = {
       activityId: activity.id,
-      ...(dogId && { dogId }),
+      ...(selectedDogId && { dogId: selectedDogId }),
       ...(previousRegistrationId && { previousRegistrationId }),
       ...(joinWaitlist ? { joinWaitlist: true } : {}),
     };
@@ -291,7 +303,14 @@ export function ActivityDetailPage({
             : t("activities:detail.cancelled"),
         tone: "success",
       });
-      detail.refetch();
+      if (currentRegistrationId) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("registrationId");
+        window.history.replaceState(window.history.state, "", url);
+        setCurrentRegistrationId(null);
+      } else {
+        detail.refetch();
+      }
     } catch (cause) {
       if (impersonated && isFieldError(cause, "reason")) {
         // The reason stays where the admin wrote it, inside the confirmation.
@@ -314,11 +333,13 @@ export function ActivityDetailPage({
   };
 
   const live = mine !== null && mine !== undefined && mine.state !== "CANCELLED" ? mine : undefined;
-  const unassigned = dogId != null && live != null && !live.dogId;
+  const assignable = activity.assignableRegistrationId;
+  const unassigned = live != null && !live.dogId;
+  const backHref = dogId ? `/reservar?dogId=${encodeURIComponent(dogId)}` : "/reservar";
   let action = null;
   if (activity.state === "PUBLISHED") {
-    if (activity.chooseDog || unassigned) {
-      action = <a href="/reservar">{t("activities:detail.chooseDog")}</a>;
+    if (live === undefined && (activity.chooseDog || assignable)) {
+      action = <a href={backHref}>{t("activities:detail.chooseDog")}</a>;
     } else if (live !== undefined) {
       action = deadline.before ? (
         <Button
@@ -379,29 +400,28 @@ export function ActivityDetailPage({
       <header className="activity-detail__header">
         <h2>
           {activity.title}
-          {dogName && ` · ${dogName}`}
+          {(dogName != null || unassigned) && ` · ${dogName ?? t("activities:detail.unassigned")}`}
         </h2>
         <Badge>{activity.typeDisplay}</Badge>
         {live === undefined ? null : (
           <Badge tone={live.state === "WAITLISTED" ? "warning" : "success"}>
             {/* The live rank in the queue (R-07-08, api E5-T20), not the stored `position`. */}
-            {unassigned
-              ? t("activities:detail.unassigned")
-              : live.state !== "WAITLISTED"
-                ? t("enums:activityRegistrationState.ACTIVE")
-                : live.waitlistRank === null
-                  ? t("enums:activityRegistrationState.WAITLISTED")
-                  : t("activities:detail.waitlistPosition", { position: live.waitlistRank })}
+            {live.state !== "WAITLISTED"
+              ? t("enums:activityRegistrationState.ACTIVE")
+              : live.waitlistRank === null
+                ? t("enums:activityRegistrationState.WAITLISTED")
+                : t("activities:detail.waitlistPosition", { position: live.waitlistRank })}
           </Badge>
         )}
       </header>
-      {unassigned &&
+      {live && activity.chooseDog && <a href={backHref}>{t("activities:detail.chooseDog")}</a>}
+      {assignable &&
       activity.selectedDogName &&
       activity.registrationOpen &&
       activity.rowState !== "NOT_BOOKABLE" ? (
         <div>
           <p>{t("activities:detail.previousPlace")}</p>
-          <Button loading={pending} onClick={() => void register(false, live.id)}>
+          <Button loading={pending} onClick={() => void register(false, assignable)}>
             {t("activities:detail.assignDog", { dog: activity.selectedDogName })}
           </Button>
         </div>
@@ -471,7 +491,9 @@ export function ActivityDetailPage({
             setDialog(undefined);
           }}
           open
-          title={t("activities:detail.waitlistQuestion", { title: activity.title })}
+          title={t("activities:detail.waitlistQuestion", {
+            title: [activity.title, mine?.dogName].filter(Boolean).join(" · "),
+          })}
         >
           <div className="activity-detail__dialog">
             <Button
@@ -501,8 +523,12 @@ export function ActivityDetailPage({
           open
           title={
             dialog === "leave"
-              ? t("activities:detail.leaveQuestion", { title: activity.title })
-              : t("activities:detail.cancelQuestion", { title: activity.title })
+              ? t("activities:detail.leaveQuestion", {
+                  title: [activity.title, mine?.dogName].filter(Boolean).join(" · "),
+                })
+              : t("activities:detail.cancelQuestion", {
+                  title: [activity.title, mine?.dogName].filter(Boolean).join(" · "),
+                })
           }
         >
           {impersonated ? (

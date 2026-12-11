@@ -1987,6 +1987,8 @@ function MemberActivityRoute({ activityId, client }: { activityId: string; clien
         activityId={activityId}
         client={client}
         dogId={new URLSearchParams(window.location.search).get("dogId")}
+        registrationId={new URLSearchParams(window.location.search).get("registrationId")}
+        key={activityId + window.location.search}
         impersonated={impersonated}
       />
     </RequireModule>

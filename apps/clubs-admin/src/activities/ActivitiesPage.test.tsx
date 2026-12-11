@@ -423,7 +423,7 @@ describe("T-07-29 D7 activities (list, maintenance, publication, cancellation)",
       ).toEqual(["en llista d'espera (1)", "en llista d'espera (2)"]);
     });
     expect(within(table).getAllByText("inscrita")).toHaveLength(10);
-    expect(within(table).getAllByText(/ · (Duna|Rock|Blat)$/u).length).toBe(12);
+    expect(within(table).getAllByText("Gos pendent d’assignar").length).toBe(12);
   });
 
   it("R-07-04 after an upload [DESA] sends only the admin's own edits with the fresh version", async () => {
@@ -835,7 +835,7 @@ describe("T-07-29 D7 activities (list, maintenance, publication, cancellation)",
     expect(within(empty).queryByRole("button", { name: "Nova activitat" })).toBeNull();
   });
 
-  it("registrants: «cancel·lada pel club» after a cancellation; an INSTRUCTOR reads plain text", async () => {
+  it("registrants: «cancel·lada pel club» after a cancellation; an INSTRUCTOR can inspect the place without opening a member profile", async () => {
     await client().POST("/activities/{id}/cancellation", {
       body: { adminText: "Pluja forta: pistes tancades", reason: "CLUB_MANUAL" },
       params: {
@@ -877,7 +877,7 @@ describe("T-07-29 D7 activities (list, maintenance, publication, cancellation)",
     await waitFor(() => {
       expect(within(table).getAllByText("cancel·lada pel club")).toHaveLength(12);
     });
-    expect(within(table).queryAllByRole("link")).toHaveLength(0);
+    expect(table.querySelector('a[href^="/abonats/"]')).toBeNull();
   });
 });
 
@@ -1233,7 +1233,7 @@ describe("T-07-29 E4-W08 D7 follow-ups of the E4-W04 round-2 review", () => {
     });
     const member = registrants.data?.items[1]?.member;
     if (member === undefined) throw new TypeError("Missing the second registrant");
-    const label = [member.fullName, member.dogNames?.join(", ")].filter(Boolean).join(" · ");
+    const label = member.fullName;
     const lists = recordRequests(`/activities/${WORKSHOP}/registrations`);
     const views = recordRequests("/saved-views");
     await renderRegistrantsPage(WORKSHOP);
@@ -1344,7 +1344,7 @@ describe("T-07-29 E4-W10 D7 follow-ups of the E4-W08 and E4-W09 reviews", () => 
     expect(secondPage.data?.totalPages).toBe(2);
     const member = secondPage.data?.items[0]?.member;
     if (member === undefined) throw new TypeError("Missing the second page");
-    const label = [member.fullName, member.dogNames?.join(", ")].filter(Boolean).join(" · ");
+    const label = member.fullName;
     const lists = recordRequests(`/activities/${WORKSHOP}/registrations`);
     await renderRegistrantsPage(WORKSHOP);
     const table = await screen.findByRole("table");
@@ -1451,7 +1451,7 @@ describe("T-07-29 E4-W05 the registrants list against the published core", () =>
         .filter((entry) => entry.url.searchParams.has("fields"))
         .at(-1)
         ?.url.searchParams.get("fields"),
-    ).toBe("registrationId,member,state,waitlistRank,cancelReason,registeredAt,origin");
+    ).toBe("registrationId,member,dogName,state,waitlistRank,cancelReason,registeredAt,origin");
     // Only the admin's own filters are applied (never the path's `activityId`): no chip at all.
     expect(screen.queryByText(/activityId/u)).toBeNull();
     expect(screen.queryByText(/^Filtre \(\d+\)/u)).toBeNull();
@@ -1634,15 +1634,14 @@ describe("T-07-29 E4-W12 D7 real-core follow-ups of E4-W05", () => {
     expect(within(card).getByRole("link", { name: "Inscrits (22) ›" })).toBeVisible();
   });
 
-  it("Shows each member’s active dogs and omits contact details", async () => {
+  it("Shows the registered dog and omits contact details", async () => {
     const registration = activityState.registrations.find((row) => row.activityId === WORKSHOP);
     if (!registration) throw new Error("Missing workshop fixture");
-    registration.member = { ...registration.member, dogNames: ["Gos A", "Gos B"] };
+    registration.dogName = "Gos A";
+    registration.dogId = "dog-a";
     await renderRegistrantsPage(WORKSHOP);
     const table = await screen.findByRole("table");
-    expect(
-      await within(table).findByText(`${registration.member.fullName} · Gos A, Gos B`),
-    ).toBeVisible();
+    expect(await within(table).findByText("Gos A")).toBeVisible();
     expect(within(table).queryByRole("columnheader", { name: "Contacte" })).toBeNull();
   });
 });

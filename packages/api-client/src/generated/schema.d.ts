@@ -8118,6 +8118,7 @@ export interface components {
              * @description null until the registration is cancelled
              */
             cancelledAt?: string | null;
+            dogName?: string | null;
             member?: components["schemas"]["ActivityRegistrationMember"];
             /** @enum {string} */
             origin?: "APP" | "BACKOFFICE";
@@ -8138,7 +8139,7 @@ export interface components {
             waitlistRank?: number | null;
         };
         ActivityRegistrationMember: {
-            /** @description Registered dog, or active member dogs for an older unassigned place. */
+            /** @description Registered dog, empty for an unassigned place. */
             dogNames?: string[];
             emails: string[];
             fullName: string;
@@ -8210,7 +8211,7 @@ export interface components {
             notBookableReason?: string | null;
             placeLabel: string;
             /** @enum {string} */
-            rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE";
+            rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE" | "DOG_UNASSIGNED";
             /** @description Club-local HH:mm (R-07-13); null without hours (E5-T15), so a date-only activity never reads 0:00 */
             startTime: string | null;
             /** @description Club-local date-time YYYY-MM-DDTHH:mm (R-07-13) */
@@ -8695,6 +8696,7 @@ export interface components {
             /** Format: int32 */
             freeSeats?: number | null;
             id: string;
+            registrationId?: string | null;
             /** @enum {string} */
             rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE" | "WAITLISTED" | "REGISTERED" | "DOG_UNASSIGNED";
             startTime?: string | null;
@@ -13400,6 +13402,7 @@ export interface components {
         };
         MemberActivityDetail: {
             allRings: boolean;
+            assignableRegistrationId?: string | null;
             /** Format: date-time */
             cancellableUntil: string;
             chooseDog?: boolean;
@@ -13431,7 +13434,8 @@ export interface components {
             registrationTo: string;
             rings: components["schemas"]["ActivityRing"][];
             /** @enum {string} */
-            rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE";
+            rowState: "OPEN" | "FULL_WAITLIST" | "FULL" | "NOT_BOOKABLE" | "DOG_UNASSIGNED";
+            selectedDogId?: string | null;
             selectedDogName?: string | null;
             shortDescription?: string | null;
             slug: string;
@@ -43370,6 +43374,7 @@ export interface operations {
         parameters: {
             query?: {
                 dogId?: string;
+                registrationId?: string;
             };
             header?: never;
             path: {
