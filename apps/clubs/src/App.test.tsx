@@ -2117,6 +2117,7 @@ describe("E4-W16 step 12 member-app fixes", () => {
 
 describe("T-07-30 E4-W08 S07 §6 /activitats/:id is for MEMBER and impersonated sessions (AGENTS rule 3)", () => {
   const TOURNAMENT_PATH = "/activitats/activity-torneig-estiu-2026";
+  const pendingTitle = "Torneig d'Estiu 2026 · Pendent d’assignar el gos";
 
   function recordMeActivities() {
     const paths: string[] = [];
@@ -2159,7 +2160,7 @@ describe("T-07-30 E4-W08 S07 §6 /activitats/:id is for MEMBER and impersonated 
     await expect(
       screen.findByRole("heading", { name: "Activitat" }, { timeout: 400 }),
     ).rejects.toThrow();
-    expect(screen.queryByRole("heading", { name: "Torneig d'Estiu 2026" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Torneig d'Estiu 2026/u })).toBeNull();
     expect(requests.paths).toEqual([]);
     requests.stop();
   });
@@ -2171,7 +2172,7 @@ describe("T-07-30 E4-W08 S07 §6 /activitats/:id is for MEMBER and impersonated 
     window.history.pushState(null, "", TOURNAMENT_PATH);
     await renderApplication(client);
 
-    expect(await screen.findByRole("heading", { name: "Torneig d'Estiu 2026" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: pendingTitle })).toBeVisible();
     fireEvent.click(await screen.findByRole("button", { name: "ANUL·LA LA INSCRIPCIÓ" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Vols anul·lar la inscripció a Torneig d'Estiu 2026?",
@@ -2184,19 +2185,21 @@ describe("T-07-30 E4-W08 S07 §6 /activitats/:id is for MEMBER and impersonated 
     await createApiClient({ baseUrl: `${window.location.origin}/api/v1` }).POST(
       "/activity-registrations",
       {
-        body: { activityId: "activity-torneig-estiu-2026" },
+        body: { activityId: "activity-torneig-estiu-2026", dogId: "dog-duna" },
         params: { header: { "Idempotency-Key": crypto.randomUUID() } },
       },
     );
     const client = authClient();
     await client.acceptImpersonation("mock-impersonation-token");
-    window.history.pushState(null, "", TOURNAMENT_PATH);
+    window.history.pushState(null, "", `${TOURNAMENT_PATH}?dogId=dog-duna`);
     await renderApplication(client);
 
-    expect(await screen.findByRole("heading", { name: "Torneig d'Estiu 2026" })).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { name: "Torneig d'Estiu 2026 · Duna" }),
+    ).toBeVisible();
     fireEvent.click(await screen.findByRole("button", { name: "ANUL·LA LA INSCRIPCIÓ" }));
     const dialog = await screen.findByRole("dialog", {
-      name: "Vols anul·lar la inscripció a Torneig d'Estiu 2026?",
+      name: "Vols anul·lar la inscripció a Torneig d'Estiu 2026 · Duna?",
     });
     expect(within(dialog).getByLabelText("Motiu")).toBeRequired();
   });

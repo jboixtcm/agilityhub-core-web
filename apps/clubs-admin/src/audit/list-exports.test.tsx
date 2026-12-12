@@ -375,7 +375,7 @@ describe("T-14-26 R-14-12 E4-W07 one export at a time", () => {
       "state:eq:ACTIVE",
     ]);
     expect(request?.searchParams.getAll("sort")).toEqual(["memberLastName,asc"]);
-    expect(request?.searchParams.get("columns")).toBe("member,state,registeredAt,origin");
+    expect(request?.searchParams.get("columns")).toBe("member,dogName,state,registeredAt,origin");
   });
 
   it("registrants: the member filter (memberId, E4-W08 #10) reaches the export", async () => {
