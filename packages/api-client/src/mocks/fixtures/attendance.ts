@@ -486,7 +486,17 @@ export function attendanceSheetView(
       levelCode: context.levelsEnabled ? (item.levelCode ?? null) : null,
     };
   });
+  const lateCancellations = rows
+    .filter((row) => row.notice?.bookingState === "CANCELLED_LATE")
+    .map(({ bookingId, dogName, memberFirstName, handlerName, levelCode }) => ({
+      bookingId,
+      dogName,
+      memberFirstName,
+      handlerName: handlerName ?? null,
+      levelCode,
+    }));
   return {
+    ...(lateCancellations.length ? { lateCancellations } : {}),
     classSession: {
       booked: booked(stored),
       capacity: stored.capacity,

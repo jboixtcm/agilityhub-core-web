@@ -209,6 +209,7 @@
       "done": "Classe creada"
     },
     "blockForm": {
+      "interval": "Introdueix les hores en intervals de {minutes} minuts.",
       "title": "Bloqueja pista",
       "editTitle": "Bloqueig de pista",
       "ring": "Pista",

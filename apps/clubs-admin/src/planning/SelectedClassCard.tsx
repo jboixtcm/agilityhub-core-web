@@ -82,13 +82,16 @@ function diffOf(session: ClassSession, values: DraftValues, editable: boolean): 
   const patch: ClassSessionPatch = { version: session.version };
   const notes = values.notes.trim() === "" ? null : values.notes.trim();
   if (notes !== (session.notes ?? null)) patch.notes = notes;
+  if (
+    (editable || session.state === "FINISHED") &&
+    !sameSet(values.instructorIds, session.instructorIds)
+  ) {
+    patch.instructorIds = values.instructorIds;
+  }
   if (!editable) return patch;
   if (values.ringId !== (session.ringId ?? null)) patch.ringId = values.ringId;
   if (values.placementId !== (session.placementId ?? null)) patch.placementId = values.placementId;
   if (!sameSet(values.levelIds, session.levelIds)) patch.levelIds = values.levelIds;
-  if (!sameSet(values.instructorIds, session.instructorIds)) {
-    patch.instructorIds = values.instructorIds;
-  }
   const capacity = values.capacity.trim() === "" ? null : Number(values.capacity);
   const currentCapacity = session.capacityMode === "MANUAL" ? session.capacity : null;
   if (capacity !== currentCapacity) patch.capacity = capacity;
@@ -187,7 +190,7 @@ function StaticChip({ label, value }: { label: string; value: ReactNode }) {
 /**
  * D4 «Classe seleccionada» (R-06-09): chip editors for ADMIN on DRAFT/ACTIVE classes, [ACCEPTA]
  * sends the diff with `version`; [ANUL·LA LA CLASSE] / [ELIMINA] go through D4c (parent).
- * FINISHED/CANCELLED keep only «Notes», and a cancelled class that can come back (SCH-01) offers
+ * FINISHED keeps instructors and notes, CANCELLED only notes, and a cancelled class that can come back (SCH-01) offers
  * [RESTAURA LA CLASSE], confirmed by the parent; INSTRUCTOR sees the card read-only (A22 c). On a day the
  * club is closed (R-02-09) the card says so, the chip editors are disabled (and look it) and «Notes»
  * is offered: [ACCEPTA] saves only them; the «Exempta…» chip, its own action, stays.
@@ -255,7 +258,7 @@ export function SelectedClassCard({
   }>();
   const [ringBookings, setRingBookings] = useState<unknown[]>();
   const editable = !readOnly && (session.state === "ACTIVE" || session.state === "DRAFT");
-  const notesOnly = !readOnly && !editable;
+  const finished = !readOnly && session.state === "FINISHED";
   // PLAN-02: [ANUL·LA LA CLASSE] and [ELIMINA] only before the class starts (R-06-10).
   const cancellable = isCancellable(session);
   // R-06-13: the review an exemption skips runs at the club's `classes.riskReviewTime`.
@@ -271,7 +274,8 @@ export function SelectedClassCard({
   // is not only `notes`, even with its times unchanged: only «Notes» stays editable there. The
   // chips are disabled and show the class's own values, so nothing but the notes is ever sent.
   const chipsEditable = editable && !closedDay;
-  const chips = chipsEditable ? values : { ...initialValues(session), notes: values.notes };
+  const chips =
+    chipsEditable || finished ? values : { ...initialValues(session), notes: values.notes };
   const patch = diffOf(session, chips, chipsEditable);
   const changed = Object.keys(patch).length > 1;
 
@@ -302,7 +306,7 @@ export function SelectedClassCard({
         : automaticDescription(catalogs.levels, chips.levelIds, t),
     [catalogs.levels, chips.levelIds, session, t],
   );
-  const notesEditable = notesOnly || (editable && closedDay);
+  const notesEditable = !readOnly && !chipsEditable;
   const chipsDisabled = busy || !chipsEditable;
   // A disabled chip editor looks disabled too (muted, `not-allowed`): on a closed day the admin
   // sees at once that only «Notes» can be saved.
@@ -384,6 +388,56 @@ export function SelectedClassCard({
       setPending(false);
     }
   };
+
+  const instructorEditor =
+    settings.maxInstructors <= 1 ? (
+      <label
+        className={
+          finished
+            ? "calendar-chip calendar-chip--select"
+            : chipClass("calendar-chip calendar-chip--select")
+        }
+      >
+        <span className="calendar-chip__label">{t("admin-scheduling:classCard.instructor")}</span>
+        <Select
+          disabled={finished ? busy : chipsDisabled}
+          onChange={(event) => {
+            set({ instructorIds: [event.currentTarget.value] });
+          }}
+          value={chips.instructorIds[0] ?? ""}
+        >
+          {chips.instructorIds.length === 0 ? (
+            <option disabled value="">
+              {t("admin-scheduling:calendar.selected.noInstructor")}
+            </option>
+          ) : null}
+          {instructorOptions.map((instructor) => (
+            <option key={instructor.id} value={instructor.id}>
+              {instructor.shortName}
+            </option>
+          ))}
+        </Select>
+      </label>
+    ) : (
+      <MultiChip
+        disabled={finished ? busy : chipsDisabled}
+        label={t("admin-scheduling:classCard.instructors", { max: settings.maxInstructors })}
+        max={settings.maxInstructors}
+        onToggle={(instructorId) => {
+          set({
+            instructorIds: values.instructorIds.includes(instructorId)
+              ? values.instructorIds.filter((id) => id !== instructorId)
+              : [...values.instructorIds, instructorId],
+          });
+        }}
+        options={instructorOptions.map((instructor) => ({
+          id: instructor.id,
+          label: instructor.shortName,
+        }))}
+        selected={chips.instructorIds}
+        summary={staffNames(chips.instructorIds)}
+      />
+    );
 
   const counts =
     session.state === "DRAFT"
@@ -481,50 +535,7 @@ export function SelectedClassCard({
               summary={levelNames(chips.levelIds)}
             />
           ) : null}
-          {settings.maxInstructors <= 1 ? (
-            <label className={chipClass("calendar-chip calendar-chip--select")}>
-              <span className="calendar-chip__label">
-                {t("admin-scheduling:classCard.instructor")}
-              </span>
-              <Select
-                disabled={chipsDisabled}
-                onChange={(event) => {
-                  set({ instructorIds: [event.currentTarget.value] });
-                }}
-                value={chips.instructorIds[0] ?? ""}
-              >
-                {chips.instructorIds.length === 0 ? (
-                  <option disabled value="">
-                    {t("admin-scheduling:calendar.selected.noInstructor")}
-                  </option>
-                ) : null}
-                {instructorOptions.map((instructor) => (
-                  <option key={instructor.id} value={instructor.id}>
-                    {instructor.shortName}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          ) : (
-            <MultiChip
-              disabled={chipsDisabled}
-              label={t("admin-scheduling:classCard.instructors", { max: settings.maxInstructors })}
-              max={settings.maxInstructors}
-              onToggle={(instructorId) => {
-                set({
-                  instructorIds: values.instructorIds.includes(instructorId)
-                    ? values.instructorIds.filter((id) => id !== instructorId)
-                    : [...values.instructorIds, instructorId],
-                });
-              }}
-              options={instructorOptions.map((instructor) => ({
-                id: instructor.id,
-                label: instructor.shortName,
-              }))}
-              selected={chips.instructorIds}
-              summary={staffNames(chips.instructorIds)}
-            />
-          )}
+          {instructorEditor}
           <label
             className={chipClass(
               error?.field === "capacity"
@@ -633,10 +644,14 @@ export function SelectedClassCard({
               value={levelNames(session.levelIds)}
             />
           ) : null}
-          <StaticChip
-            label={t("admin-scheduling:classCard.instructor")}
-            value={staffNames(session.instructorIds)}
-          />
+          {finished ? (
+            instructorEditor
+          ) : (
+            <StaticChip
+              label={t("admin-scheduling:classCard.instructor")}
+              value={staffNames(session.instructorIds)}
+            />
+          )}
           <StaticChip
             label={t("admin-scheduling:classCard.capacity")}
             value={String(session.capacity)}

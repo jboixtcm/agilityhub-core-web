@@ -301,6 +301,40 @@ describe("T-10-27 screen 20 «Grups del dia» (S10 §2, R-10-01)", () => {
 });
 
 describe("T-10-27 screen 21 «Detall de classe i passar llista» (S10 R-10-02…R-10-06)", () => {
+  it("T-10-27 lists late cancellations only once with the yellow circle locked, outside the roster", async () => {
+    server.use(
+      http.get("*/api/v1/class-sessions/:id/attendance", async ({ request }) => {
+        const original = await getResponse(handlers, request);
+        const sheet = (await original?.json()) as components["schemas"]["AttendanceSheet"];
+        const notified = sheet.rows.find((row) => row.dogName === "Nass");
+        return HttpResponse.json({
+          ...sheet,
+          lateCancellations: [
+            {
+              bookingId: "late-member",
+              dogName: "Pipa",
+              memberFirstName: "Nina",
+              handlerName: "Pol",
+              levelCode: "C",
+            },
+            { bookingId: notified?.bookingId, dogName: "Nass", memberFirstName: "Anna" },
+          ],
+        });
+      }),
+    );
+    await sheetPage();
+    const group = await screen.findByRole("region", { name: "Anul·lacions recents:" });
+    expect(screen.getAllByText("Anna + Nass", { selector: "strong" })).toHaveLength(1);
+    expect(within(group).getByText("Pol + Pipa")).toBeVisible();
+    expect(within(group).getAllByRole("radiogroup")).toHaveLength(2);
+    for (const radio of within(group).getAllByRole("radio")) expect(radio).toBeDisabled();
+    for (const yellow of within(group).getAllByRole("radio", { name: "ha avisat" })) {
+      expect(yellow).toHaveAttribute("aria-checked", "true");
+    }
+    expect(screen.getByRole("button", { name: "Desa" })).toBeDisabled();
+    expect(screen.getByText("3/5")).toBeVisible();
+  });
+
   it("mockup 21: the title, n/n, «1 en espera», the instructor, the rows in the api's order, the status lines and the waiting list with its rule", async () => {
     await sheetPage();
     expect(
@@ -317,6 +351,7 @@ describe("T-10-27 screen 21 «Detall de classe i passar llista» (S10 R-10-02…
       "Assistència de Anna + Nass",
       "Assistència de Eva + Fish",
     ]);
+    expect(screen.queryByText("Anul·lacions recents:")).toBeNull();
     const anna = await sheetRow("Anna + Nass");
     expect(within(anna).getByText("ha avisat (12:40)")).toBeVisible();
     expect(within(anna).getByText("plaça alliberada")).toBeVisible();
@@ -395,10 +430,13 @@ describe("T-10-27 screen 21 «Detall de classe i passar llista» (S10 R-10-02…
     fireEvent.click(within(marc).getByRole("radio", { name: "ha avisat" }));
     fireEvent.click(screen.getByRole("button", { name: "Desa" }));
     // 8:50, 20 min after the start: late, the seat released, nobody notified (R-10-05).
-    expect(await within(marc).findByText("ha avisat (8:50)")).toBeVisible();
-    expect(within(marc).getByText("plaça alliberada")).toBeVisible();
-    expect(within(marc).queryByText("espera avisada")).toBeNull();
-    for (const radio of within(marc).getAllByRole("radio")) expect(radio).toBeEnabled();
+    const recent = await screen.findByRole("region", { name: "Anul·lacions recents:" });
+    const locked = await sheetRow("Marc + Chun-li");
+    expect(recent).toContainElement(locked);
+    expect(within(locked).getByText("ha avisat (8:50)")).toBeVisible();
+    expect(within(locked).getByText("plaça alliberada")).toBeVisible();
+    expect(within(locked).queryByText("espera avisada")).toBeNull();
+    for (const radio of within(locked).getAllByRole("radio")) expect(radio).toBeDisabled();
     expect(screen.getByText("2/5")).toBeVisible();
   });
 

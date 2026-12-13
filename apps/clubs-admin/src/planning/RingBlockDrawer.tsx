@@ -25,7 +25,6 @@ import {
   placementKey,
   rangeOptions,
   type RingBlock,
-  timeLabel,
   timeOf,
   useCalendarErrorMessage,
 } from "./calendar-shared";
@@ -38,6 +37,14 @@ type Reason = RingBlock["reason"];
 
 /** S06 §3 combinations (`ACTIVITY` only through S07), shared with screen 24 and D12. */
 const reasonsByKind = RING_BLOCK_REASONS_BY_KIND;
+
+/** Accept H:mm, HH:mm or the digits from a mobile keypad. Leave partial edits untouched. */
+function blockTime(value: string): string {
+  const parts = /^(\d{1,2}):?(\d{2})$/u.exec(value.trim());
+  if (!parts) return value;
+  const [, hour = "", minute = ""] = parts;
+  return hour.padStart(2, "0") + ":" + minute;
+}
 
 type FieldKey = "date" | "general" | "time";
 
@@ -108,7 +115,9 @@ export function RingBlockDrawer({
   const [conflicts, setConflicts] = useState<RingBlockConflict[]>([]);
   /** The `RING_HAS_BOOKINGS` list with the ring, date and times it was answered for. */
   const [ringBookings, setRingBookings] = useState<{ bookings: unknown[]; placement: string }>();
-  const placement = placementKey(ringId, isoDate, from, to);
+  const start = blockTime(from);
+  const end = blockTime(to);
+  const placement = placementKey(ringId, isoDate, start, end);
   /** The placement the fields show now: an answer that arrives late is checked against it. */
   const latestPlacement = useRef(placement);
   useEffect(() => {
@@ -140,15 +149,14 @@ export function RingBlockDrawer({
     const day = parseMaskedDate(next, Number(clubToday(timeZone).slice(0, 4)));
     if (day === undefined) return;
     const options = optionsOf(day);
-    const nextFrom = clampTime(from, options.starts);
+    const nextFrom = clampTime(start, options.starts);
     setFrom(nextFrom);
-    setTo(fitTo(nextFrom, to, options.ends));
+    setTo(fitTo(nextFrom, end, options.ends));
   };
   const readOnly = managed;
   // A day without times (closed, or no block fits its hours) shows none, not the times kept.
   const noTimes = starts.length === 0;
-  const startOptions = noTimes ? [] : starts.includes(from) ? starts : [from, ...starts];
-  const endOptions = noTimes ? [] : ends.includes(to) ? ends : [...ends, to];
+  const timeError = error?.field === "time" ? error.message : undefined;
   const dateError = closedDay
     ? t("admin-scheduling:calendar.closedDay")
     : error?.field === "date"
@@ -182,18 +190,40 @@ export function RingBlockDrawer({
       return;
     }
     if (noTimes) return;
+    const valid = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
+    if (
+      !valid.test(start) ||
+      !valid.test(end) ||
+      minutesOf(end) - minutesOf(start) < settings.trainingSlotMinutes
+    ) {
+      setError({ field: "time", message: t("errors:INVALID_TIME_RANGE") });
+      return;
+    }
+    if (minutesOf(start) % settings.slotMinutes || minutesOf(end) % settings.slotMinutes) {
+      setError({
+        field: "time",
+        message: t("admin-scheduling:calendar.blockForm.interval", {
+          minutes: settings.slotMinutes,
+        }),
+      });
+      return;
+    }
+    if (!starts.includes(start) || !ends.includes(end)) {
+      setError({ field: "time", message: t("errors:OUTSIDE_OPENING_HOURS") });
+      return;
+    }
     const sent = placement;
     setPending(true);
     setError(undefined);
     setConflicts([]);
     const fields = ringBlockCreateBody(
       {
-        from: clubInstant(isoDate, from, timeZone),
+        from: clubInstant(isoDate, start, timeZone),
         kind,
         note,
         reason,
         ringId,
-        to: clubInstant(isoDate, to, timeZone),
+        to: clubInstant(isoDate, end, timeZone),
       },
       cancelBookings,
     );
@@ -323,44 +353,62 @@ export function RingBlockDrawer({
               id="calendar-block-from"
               label={t("admin-scheduling:calendar.blockForm.from")}
             >
-              <Select
+              <Input
+                type="text"
+                autoComplete="off"
+                inputMode="numeric"
+                maxLength={5}
+                placeholder="HH:mm"
+                aria-invalid={timeError !== undefined || undefined}
+                aria-describedby={timeError === undefined ? undefined : "calendar-block-to-error"}
                 disabled={noTimes}
                 id="calendar-block-from"
                 onChange={(event) => {
                   const next = event.currentTarget.value;
                   setFrom(next);
-                  setTo(fitTo(next, to, ends));
+                  const time = blockTime(next);
+                  if (
+                    starts.includes(time) &&
+                    ends.includes(end) &&
+                    minutesOf(end) - minutesOf(time) < settings.trainingSlotMinutes
+                  ) {
+                    setTo(fitTo(time, end, ends));
+                  }
+                  if (timeError) setError(undefined);
                   dropBookings();
                 }}
-                value={from}
-              >
-                {startOptions.map((time) => (
-                  <option key={time} value={time}>
-                    {timeLabel(time)}
-                  </option>
-                ))}
-              </Select>
+                onBlur={() => {
+                  setFrom(start);
+                }}
+                value={noTimes ? "" : from}
+              />
             </FormField>
             <FormField
-              {...errorProp(error?.field === "time" ? error.message : undefined)}
+              {...errorProp(timeError)}
               id="calendar-block-to"
               label={t("admin-scheduling:calendar.blockForm.to")}
             >
-              <Select
+              <Input
+                type="text"
+                autoComplete="off"
+                inputMode="numeric"
+                maxLength={5}
+                placeholder="HH:mm"
+                aria-invalid={timeError !== undefined || undefined}
+                aria-describedby={timeError === undefined ? undefined : "calendar-block-to-error"}
                 disabled={noTimes}
                 id="calendar-block-to"
                 onChange={(event) => {
-                  setTo(event.currentTarget.value);
+                  const next = event.currentTarget.value;
+                  setTo(next);
+                  if (timeError) setError(undefined);
                   dropBookings();
                 }}
-                value={to}
-              >
-                {endOptions.map((time) => (
-                  <option key={time} value={time}>
-                    {timeLabel(time)}
-                  </option>
-                ))}
-              </Select>
+                onBlur={() => {
+                  setTo(end);
+                }}
+                value={noTimes ? "" : to}
+              />
             </FormField>
           </div>
           <FormField id="calendar-block-kind" label={t("admin-scheduling:calendar.blockForm.kind")}>

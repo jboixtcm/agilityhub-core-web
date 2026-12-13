@@ -48,6 +48,7 @@
     "saved": "Llista desada",
     "legend": "Llegenda d’assistència",
     "staleToast": "Algú ha desat la llista fa un moment: revisa-la",
+    "lateCancellations": "Anul·lacions recents:",
     "waitlistTitle": "Llista d'espera ({count})",
     "joinedAt": "{kind, select, minutes {des de fa {count} min} hours {des de fa {count} h} today {des d'avui {time}} yesterday {des d'ahir {time}} other {des del {date} {time}}}",
     "waitlistRule": "{mode, select, FIFO {Si s'allibera una plaça, s'avisa per ordre d'arribada: cadascú té {minutes} min per confirmar.} other {Si s'allibera una plaça, s'avisa alhora tothom qui espera.}}",

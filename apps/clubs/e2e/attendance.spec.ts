@@ -4,7 +4,11 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const baseUrl = "http://127.0.0.1:4173";
-const evidenceDirectory = resolve(import.meta.dirname, "../../../roadmap/evidence/E6-W01");
+const evidenceDirectory = resolve(
+  import.meta.dirname,
+  "../../../roadmap/evidence",
+  process.env.E2E_CAPTURE_TASK ?? "E6-W01",
+);
 const brandingCanic: unknown = JSON.parse(
   readFileSync(
     resolve(
@@ -235,10 +239,13 @@ test.describe("E6-W01 S10 screens 20, 21 and 22 against MSW", () => {
     await expect(row(page, "Marc + Chun-li")).toContainText("plaça alliberada");
     await expect(page.getByText("2/5")).toBeVisible();
     for (const radio of await row(page, "Marc + Chun-li").getByRole("radio").all()) {
-      await expect(radio).toBeEnabled();
+      await expect(radio).toBeDisabled();
     }
-    // Word feedback: the assigned instructor can restore the same booking after a notice.
-    await row(page, "Marc + Chun-li").getByRole("radio", { exact: true, name: "pendent" }).click();
+    await expect(page.getByRole("region", { name: "Anul·lacions recents:" })).toContainText(
+      "Marc + Chun-li",
+    );
+    // An in-time notice is still correctable. The late cancellation stays locked.
+    await row(page, "Anna + Nass").getByRole("radio", { exact: true, name: "pendent" }).click();
     const restored = page.waitForRequest(
       (request) =>
         request.method() === "PUT" && request.url().endsWith("/class-sessions/c1/attendance"),
@@ -246,14 +253,14 @@ test.describe("E6-W01 S10 screens 20, 21 and 22 against MSW", () => {
     await page.getByRole("button", { name: "Desa" }).click();
     const restoredRequest = await restored;
     expect(restoredRequest.postDataJSON()).toEqual({
-      items: [{ bookingId: "b2", state: "PENDING" }],
+      items: [{ bookingId: "b3", state: "PENDING" }],
       version: 5,
     });
     expect(restoredRequest.headers()["idempotency-key"]).not.toBe(
       sent.headers()["idempotency-key"],
     );
     await expect(page.getByText("3/5")).toBeVisible();
-    await expect(row(page, "Marc + Chun-li")).not.toContainText("plaça alliberada");
+    await expect(row(page, "Anna + Nass")).not.toContainText("plaça alliberada");
   });
 
   test("T-10-27 21's 409: another instructor saved first; the toast, and the caller's edit merged and sent again", async ({
@@ -356,4 +363,53 @@ test.describe("E6-W01 S10 screens 20, 21 and 22 against MSW", () => {
     await expect(block).toContainText("Manteniment — Canvi de sorra");
     await shot(page, "20-bloqueig-de-24-375.png");
   });
+});
+
+test("T-10-27 dark instructor options and locked recent cancellations", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const response = await originalFetch(input, init);
+      const path = new URL(input instanceof Request ? input.url : String(input), location.href)
+        .pathname;
+      if (path.endsWith("/class-sessions/c1/attendance") && response.ok) {
+        const body = (await response.json()) as Record<string, unknown>;
+        return Response.json({
+          ...body,
+          lateCancellations: [
+            { bookingId: "b-late", memberFirstName: "Maria", dogName: "Neu", levelCode: "C" },
+          ],
+        });
+      }
+      return response;
+    };
+  });
+  await login(page, "instructor");
+  const choices = page.getByLabel("Instructor").locator("option:not(:checked)");
+  await expect(choices.first()).toBeAttached();
+  const contrasts = await choices.evaluateAll((options) => {
+    const luminance = (color: string) => {
+      const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/gu) ?? []).slice(0, 3).map((channel) => {
+        const unit = Number(channel) / 255;
+        return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return options.map((option) => {
+      const style = getComputedStyle(option);
+      const text = luminance(style.color);
+      const background = luminance(style.backgroundColor);
+      return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
+    });
+  });
+  for (const contrast of contrasts) expect(contrast).toBeGreaterThanOrEqual(4.5);
+  await page.goto(baseUrl + "/instructor/classes/c1");
+  const recent = page.getByRole("region", { name: "Anul·lacions recents:" });
+  await expect(recent.getByText("Maria + Neu")).toBeVisible();
+  const yellow = recent.getByRole("radio", { name: "ha avisat" });
+  await expect(yellow).toHaveAttribute("aria-checked", "true");
+  await expect(yellow).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Desa" })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

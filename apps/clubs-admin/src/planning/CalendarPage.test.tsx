@@ -636,18 +636,22 @@ describe("T-06-28 D4 / D4b / D4c class calendar (front half, MSW)", () => {
 
     const from = within(drawer).getByLabelText("De");
     const to = within(drawer).getByLabelText("A");
-    expect(optionValues(from)[0]).toBe("09:00");
-    expect(optionValues(from).at(-1)).toBe("13:30");
-    expect(optionValues(from).every((time) => time >= "09:00" && time <= "13:30")).toBe(true);
-    expect(optionValues(to)[0]).toBe("09:30");
-    expect(optionValues(to).at(-1)).toBe("14:00");
+    expect(from).toHaveAttribute("type", "text");
+    expect(to).toHaveAttribute("type", "text");
+    expect(from).not.toHaveAttribute("list");
+    expect(to).not.toHaveAttribute("list");
     expect(from).toHaveValue("09:00");
     expect(to).toHaveValue("09:30");
 
     // A later start keeps the minimum length and never leaves the opening hours.
     fireEvent.change(from, { target: { value: "13:30" } });
     expect(to).toHaveValue("14:00");
-    expect(optionValues(to).every((time) => time <= "14:00")).toBe(true);
+    fireEvent.change(from, { target: { value: "930" } });
+    fireEvent.blur(from);
+    expect(from).toHaveValue("09:30");
+    fireEvent.change(to, { target: { value: "14:10" } });
+    fireEvent.click(within(drawer).getByRole("button", { name: "DESA EL BLOQUEIG" }));
+    expect(within(drawer).getByRole("alert")).toHaveTextContent("fora de l'horari");
   });
 
   it("R-06-09 [Crear classe] clamps its start and end times to a Saturday's hours", async () => {
@@ -957,6 +961,29 @@ describe("T-06-28 D4 / D4b / D4c class calendar (front half, MSW)", () => {
     expect(within(selectedCard()).getByRole("button", { name: "ACCEPTA" })).toBeDisabled();
   });
 
+  it("R-06-09 corrects the instructor of a finished class without enabling the other planning fields", async () => {
+    await renderCalendar();
+    const week = await grid(/del 10 al 16 d.agost$/u);
+    const bodies = captureBodies("PATCH", "");
+    fireEvent.click(within(week).getByRole("button", { name: /^dl 10 0?8:30 · A\+B/u }));
+    const card = within(selectedCard());
+    const instructor = card.getByLabelText("Instructor");
+    expect(card.queryByRole("spinbutton")).toBeNull();
+    expect(card.queryByLabelText("Hora")).toBeNull();
+    expect(card.getByLabelText("Notes")).toBeEnabled();
+    fireEvent.change(instructor, { target: { value: "instructor-marc" } });
+    fireEvent.click(card.getByRole("button", { name: "ACCEPTA" }));
+    await waitFor(() =>
+      expect(within(selectedCard()).getByLabelText("Instructor")).toHaveValue("instructor-marc"),
+    );
+    await waitFor(() =>
+      expect(within(selectedCard()).getByRole("button", { name: "ACCEPTA" })).toBeDisabled(),
+    );
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]?.version).toBeTypeOf("number");
+    expect(bodies[0]).toEqual({ version: bodies[0]?.version, instructorIds: ["instructor-marc"] });
+  });
+
   it("shows the value the class holds: inactive ring and instructor stay selected", async () => {
     for (const item of [
       ...catalogState.rings.filter((ring) => ring.id === "ring-central"),
@@ -1220,13 +1247,15 @@ describe("T-06-28 E4-W09 D4 follow-ups of the E4-W02 round-4 review", () => {
     expect(from).toHaveValue("07:10");
     expect(to).toHaveValue("07:40");
     fireEvent.change(within(drawer).getByLabelText("Data"), { target: { value: "2026-08-13" } });
-    expect(optionValues(from)[0]).toBe("07:10");
-    expect(optionValues(from).at(-1)).toBe("21:20");
-    expect(optionValues(to)[0]).toBe("07:40");
-    expect(optionValues(to).at(-1)).toBe("21:50");
-    expect(
-      [...optionValues(from), ...optionValues(to)].every((time) => minutesOfDay(time) % 10 === 0),
-    ).toBe(true);
+    const submit = within(drawer).getByRole("button", { name: "DESA EL BLOQUEIG" });
+    for (const invalid of ["", "9x", "26:00", "07:15", "07:00"]) {
+      fireEvent.change(from, { target: { value: invalid } });
+      fireEvent.click(submit);
+      expect(within(drawer).getByRole("alert")).toBeVisible();
+      expect(bodies).toHaveLength(0);
+    }
+    fireEvent.change(from, { target: { value: "7:10" } });
+    fireEvent.blur(from);
     expect(from).toHaveValue("07:10");
     expect(to).toHaveValue("07:40");
 
@@ -1424,7 +1453,7 @@ describe("T-06-28 E4-W09 D4 follow-ups of the E4-W02 round-4 review", () => {
 
     fireEvent.change(date, { target: { value: "2026-08-17" } });
     expect(within(drawer).queryByText(CLOSED_DAY)).not.toBeInTheDocument();
-    expect(optionValues(within(drawer).getByLabelText("De"))[0]).toBe("07:00");
+    expect(within(drawer).getByLabelText("De")).toHaveValue("07:00");
     expect(submit).toBeEnabled();
   });
 });

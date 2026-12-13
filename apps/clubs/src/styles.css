@@ -1838,6 +1838,11 @@ div.lifecycle-error p {
   font-size: 0.8rem;
 }
 
+.signup-consent small {
+  grid-column: 2 / -1;
+  font-size: inherit;
+}
+
 .signup-consent .ah-checkbox {
   display: grid;
   width: 1.5rem;
@@ -2727,4 +2732,38 @@ div.lifecycle-error p {
 .dog-task[id]:focus {
   outline: 2px solid var(--ah-color-primary);
   outline-offset: 3px;
+}
+
+.profile-version,
+.profile-version dl {
+  display: grid;
+  gap: var(--ah-space-3);
+}
+
+.profile-version h2,
+.profile-version dl,
+.profile-version dd {
+  margin: 0;
+}
+
+.profile-version h2 {
+  font-size: 1rem;
+}
+
+.profile-version dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ah-space-1) var(--ah-space-2);
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+
+.profile-version dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.profile-version small {
+  color: var(--ah-color-text-muted);
 }

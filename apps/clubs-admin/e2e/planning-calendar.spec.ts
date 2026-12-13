@@ -154,8 +154,8 @@ test.describe("E4-W02 D4 + D4b + D4c class calendar", () => {
     await drawer.getByLabel("Pista").selectOption({ label: "Cadells" });
     await drawer.getByLabel("Data").fill("2026-08-13");
     await expect(drawer.getByLabel("Data")).toHaveValue("2026-08-13");
-    await drawer.getByLabel("De", { exact: true }).selectOption("18:00");
-    await drawer.getByLabel("A", { exact: true }).selectOption("19:00");
+    await drawer.getByLabel("De", { exact: true }).fill("18:00");
+    await drawer.getByLabel("A", { exact: true }).fill("19:00");
     await drawer.getByLabel("Nota").fill("Reg de la gespa");
     await drawer.getByRole("button", { name: "DESA EL BLOQUEIG" }).click();
     await expect(drawer.getByRole("list", { name: "Coincideix amb:" })).toContainText(
@@ -165,8 +165,8 @@ test.describe("E4-W02 D4 + D4b + D4c class calendar", () => {
       fullPage: true,
       path: resolve(evidenceDirectory, "D4-bloqueja-pista-1280.png"),
     });
-    await drawer.getByLabel("De", { exact: true }).selectOption("16:00");
-    await drawer.getByLabel("A", { exact: true }).selectOption("17:00");
+    await drawer.getByLabel("De", { exact: true }).fill("16:00");
+    await drawer.getByLabel("A", { exact: true }).fill("17:00");
     await drawer.getByRole("button", { name: "DESA EL BLOQUEIG" }).click();
     await expect(page.getByText("Bloqueig desat")).toBeVisible();
     await expect(
@@ -511,4 +511,16 @@ test.describe("T-06-28 E4-W14 D4 closed-day chips (E4-W11 review #2 and #3)", ()
         .getByRole("button", { name: "Exempta de la revisió de les 7:30" }),
     ).toHaveAttribute("aria-pressed", "true");
   });
+});
+
+test("R-06-09 correct the instructor of a finished class", async ({ page }) => {
+  await signIn(page, "admin");
+  await page.goto(baseUrl + "/calendari");
+  await page.getByRole("button", { name: /^dl 10 0?8:30 · A\+B/u }).click();
+  const card = page.getByRole("region", { name: /^Classe seleccionada/u });
+  await expect(card.getByLabel("Hora")).toHaveCount(0);
+  await card.getByLabel("Instructor").selectOption({ label: "Marc" });
+  await card.getByRole("button", { name: "ACCEPTA" }).click();
+  await expect(card.getByRole("heading", { level: 2 })).toContainText("Marc");
+  await expect(card.getByText("finalitzada", { exact: true })).toBeVisible();
 });

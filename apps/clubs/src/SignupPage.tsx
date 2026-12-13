@@ -2679,8 +2679,8 @@ function PaymentStep({
             <a href={config.legal.privacyPolicyUrl} rel="noreferrer" target="_blank">
               {t("signup:payment.privacyLink")}
             </a>
+            <small id="signup-privacy-hint">{t("signup:payment.privacyHint")}</small>
           </div>
-          <small id="signup-privacy-hint">{t("signup:payment.privacyHint")}</small>
           {errors.privacy === undefined ? null : (
             <p className="ah-form-field__error" id="signup-privacy-error" role="alert">
               {errors.privacy}
@@ -2706,8 +2706,8 @@ function PaymentStep({
             >
               {t("signup:payment.imageMeaning")}
             </button>
+            <small id="signup-image-hint">{t("signup:payment.imageHint")}</small>
           </div>
-          <small id="signup-image-hint">{t("signup:payment.imageHint")}</small>
           {imageOpen ? (
             <aside className="signup-note signup-note--neutral">{imageConsentText}</aside>
           ) : null}

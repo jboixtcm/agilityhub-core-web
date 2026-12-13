@@ -843,8 +843,14 @@ export const calendarHandlers = [
       return apiError("STALE_VERSION", "Stale class version", 409);
     }
     const onlyNotes = Object.keys(body).every((key) => key === "notes" || key === "version");
-    if ((current.state === "FINISHED" || current.state === "CANCELLED") && !onlyNotes) {
-      return apiError("INVALID_STATE", "Only notes can change in this state", 409);
+    const correction =
+      current.state === "FINISHED" &&
+      Object.keys(body).every((key) => ["notes", "version", "instructorIds"].includes(key));
+    if (
+      (current.state === "FINISHED" && !correction) ||
+      (current.state === "CANCELLED" && !onlyNotes)
+    ) {
+      return apiError("INVALID_STATE", "This field cannot change in this state", 409);
     }
     const levelIds = body.levelIds ?? current.levelIds;
     const description =
@@ -880,7 +886,22 @@ export const calendarHandlers = [
     if (!courses && !("placementId" in body) && newRing && next.placementId != null) {
       next.placementId = null;
     }
-    if (!onlyNotes) {
+    if (correction && body.instructorIds !== undefined) {
+      const ids = body.instructorIds;
+      if (
+        ids.length === 0 ||
+        new Set(ids).size !== ids.length ||
+        ids.some(
+          (id) =>
+            !current.instructorIds.includes(id) &&
+            !catalogState.instructors.some((i) => i.id === id && i.active),
+        )
+      ) {
+        return validationError("instructorIds");
+      }
+      if (ids.length > maxInstructors())
+        return apiError("TOO_MANY_INSTRUCTORS", "Too many instructors", 422);
+    } else if (!onlyNotes) {
       const problem =
         sessionProblem({
           ...next,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — App version, sign-up and class management
+
+- The member and instructor profile shows installed and available builds, with a manual update. Sign-up consent hints align with their labels and explain the photo request.
+- Instructor attendance lists late cancellations separately with locked yellow indicators. Instructor choices follow the active theme.
+- Administrators can correct finished class instructors and type both ring block times directly.
+
 ## 2026-11-29 — Class booking register and staff views
 
 - Staff can filter class bookings by dog, local start time, weekday, class level and state. Member records link to active bookings for each dog.

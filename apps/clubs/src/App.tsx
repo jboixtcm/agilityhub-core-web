@@ -78,6 +78,7 @@ import { ClubLogoImage } from "./ClubLogoImage";
 import type { CourseScreen as CourseScreenModel } from "./courses/CoursesRoute";
 import { NotificationAttention } from "./notifications/NotificationAttention";
 import { logoutWithPush } from "./notifications/push";
+import { AppVersionCard } from "./profile/AppVersionCard";
 import { DataExportCard, dataExportJobFromUrl } from "./profile/DataExportCard";
 import { NoticesCard } from "./profile/NoticesCard";
 import { ProfileLifecycleSection } from "./profile/ProfileLifecycleSection";
@@ -1930,6 +1931,7 @@ function ProfilePage({ authClient, client }: { authClient: AuthClient; client: A
         )}
       </Card>
       <InstallAppCard />
+      <AppVersionCard disabled={working} />
       <NoticesCard client={client} />
       {me.impersonation === undefined && me.membership.roles.includes("MEMBER") ? (
         <DataExportCard

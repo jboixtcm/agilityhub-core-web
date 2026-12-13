@@ -209,6 +209,7 @@
       "done": "Class created"
     },
     "blockForm": {
+      "interval": "Enter times in intervals of {minutes} minutes.",
       "title": "Block ring",
       "editTitle": "Ring block",
       "ring": "Ring",

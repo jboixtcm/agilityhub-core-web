@@ -148,6 +148,16 @@
     "closedDetail": "Dispute of {amount} ({reason}) opened on {opened} and closed by Stripe on {closed}."
   },
   "newVersion": {
+    "title": "App version",
+    "installed": "Installed",
+    "latest": "Latest available",
+    "checking": "Checking…",
+    "unavailable": "Unable to check",
+    "check": "Check for updates",
+    "update": "Update app",
+    "current": "Your app is up to date",
+    "busy": "Wait for your changes to finish saving and try again.",
+
     "message": "A new version is available",
     "reload": "Reload"
   }

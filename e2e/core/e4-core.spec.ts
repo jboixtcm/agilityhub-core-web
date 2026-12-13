@@ -818,10 +818,10 @@ test("T-06-28 E2E (b) D4: «Esborrany» opens the seeded draft week, [VALIDAR LA
   await page.getByRole("button", { name: "Bloqueja pista" }).click();
   const drawer = page.getByRole("dialog", { name: "Bloqueja pista" });
   await drawer.getByLabel("Pista").selectOption({ label: "Central" });
-  await drawer.getByLabel("Data").fill(maskedDate(registrantsWednesday).replaceAll("/", ""));
-  await expect(drawer.getByLabel("Data")).toHaveValue(maskedDate(registrantsWednesday));
-  await drawer.getByLabel("De", { exact: true }).selectOption("20:00");
-  await drawer.getByLabel("A", { exact: true }).selectOption("21:00");
+  await drawer.getByLabel("Data").fill(registrantsWednesday);
+  await expect(drawer.getByLabel("Data")).toHaveValue(registrantsWednesday);
+  await drawer.getByLabel("De", { exact: true }).fill("20:00");
+  await drawer.getByLabel("A", { exact: true }).fill("21:00");
   await drawer.getByLabel("Nota").fill(`Integració E4 ${runId}`);
   let blockResponse = page.waitForResponse(isCall("POST", /\/api\/v1\/ring-blocks$/u));
   await drawer.getByRole("button", { name: "DESA EL BLOQUEIG" }).click();
@@ -831,8 +831,8 @@ test("T-06-28 E2E (b) D4: «Esborrany» opens the seeded draft week, [VALIDAR LA
   expect(refusedBody.code).toBe("RING_BLOCK_CONFLICT");
   evidence.ringBlockConflict = { status: refused.status(), ...refusedBody };
   await expect(drawer.getByRole("list", { name: "Coincideix amb:" })).toContainText("20:00–21:00");
-  await drawer.getByLabel("De", { exact: true }).selectOption("11:00");
-  await drawer.getByLabel("A", { exact: true }).selectOption("12:00");
+  await drawer.getByLabel("De", { exact: true }).fill("11:00");
+  await drawer.getByLabel("A", { exact: true }).fill("12:00");
   blockResponse = page.waitForResponse(isCall("POST", /\/api\/v1\/ring-blocks$/u));
   await drawer.getByRole("button", { name: "DESA EL BLOQUEIG" }).click();
   const created = await blockResponse;

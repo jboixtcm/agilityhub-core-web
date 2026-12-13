@@ -263,6 +263,10 @@ export function AttendancePage({
   };
   const data = sheet.status === "ready" ? sheet.sheet : undefined;
   const session = data?.classSession;
+  const late = data?.lateCancellations ?? [];
+  const lateIds = new Set(late.map((entry) => entry.bookingId));
+  // A late instructor notice also has a saved attendance row. Show it only once, locked.
+  const roster = data?.rows.filter((row) => !lateIds.has(row.bookingId)) ?? [];
   const cancelled = session?.state === "CANCELLED";
   const title =
     session === undefined
@@ -345,13 +349,13 @@ export function AttendancePage({
               {toast.message}
             </Toast>
           )}
-          {data.rows.length === 0 ? (
+          {roster.length === 0 ? (
             // E11-W02 round 3 (review m2): a class nobody is booked on — 23's own words.
             <EmptyState icon="paw" title={t("instructor:overview.registrants.empty")} />
           ) : (
             <Card className="instructor-sheet__card">
               <ul className="instructor-sheet__rows">
-                {data.rows.map((row) => (
+                {roster.map((row) => (
                   <SheetRow
                     supportClassId={support ? classId : undefined}
                     disabled={sheet.saving || cancelled}
@@ -384,7 +388,61 @@ export function AttendancePage({
               )}
             </Card>
           )}
-          {data.rows.length === 0 ? null : (
+          {late.length > 0 ? (
+            <section aria-labelledby="late-cancellations">
+              <h2 className="instructor-screen__section" id="late-cancellations">
+                {t("instructor:attendance.lateCancellations")}
+              </h2>
+              <Card className="instructor-sheet__card">
+                <ul className="instructor-sheet__rows">
+                  {late.map((entry) => {
+                    const notice = data.rows.find(
+                      (row) => row.bookingId === entry.bookingId && row.state === "NOTIFIED",
+                    );
+                    if (notice)
+                      return (
+                        <SheetRow
+                          key={entry.bookingId}
+                          supportClassId={support ? classId : undefined}
+                          disabled
+                          noShowNoticeTime={data.sheet.noShowNoticeTime}
+                          onChoose={() => undefined}
+                          onPhoto={setPhoto}
+                          permissions={{ canMarkNotice: false, canMarkPresence: false }}
+                          row={notice}
+                          tasks={false}
+                          value="NOTIFIED"
+                        />
+                      );
+                    const name = studentName(t, entry);
+                    return (
+                      <li key={entry.bookingId} className="instructor-sheet__row">
+                        <div className="instructor-sheet__main">
+                          <strong className="instructor-sheet__who">{name}</strong>
+                          {entry.levelCode == null ? null : (
+                            <Chip className="instructor-level">{entry.levelCode}</Chip>
+                          )}
+                          <AttendanceCircles
+                            disabled
+                            label={t("instructor:attendance.circles", { name })}
+                            labels={stateLabels(t)}
+                            onChange={() => undefined}
+                            permissions={{
+                              canMarkNotice: false,
+                              canMarkPresence: false,
+                              final: true,
+                            }}
+                            value="NOTIFIED"
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
+            </section>
+          ) : null}
+          {roster.length === 0 && late.length === 0 ? null : (
             <ul aria-label={t("instructor:attendance.legend")} className="instructor-sheet__legend">
               {STATES.map((state) => (
                 <li key={state}>

@@ -90,6 +90,11 @@
   border: 0;
 }
 
+.instructor-day__instructor option {
+  color: var(--ah-color-text);
+  background-color: var(--ah-color-surface);
+}
+
 .instructor-day__instructor svg {
   width: 1rem;
   height: 1rem;

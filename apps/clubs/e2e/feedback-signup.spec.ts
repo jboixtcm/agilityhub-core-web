@@ -73,6 +73,17 @@ for (const width of [375, 1280]) {
     await expect(initial.getByRole("button")).toHaveCount(3);
     await expect(page.getByLabel("Accepto la política de privacitat")).not.toBeChecked();
     await expect(page.getByLabel("Autoritzo l'ús de la meva imatge")).not.toBeChecked();
+    await expect(page.locator("#signup-image-hint")).toHaveText(
+      "(Ens cal per afegir la vostra fotografia amb el gos a la fitxa)",
+    );
+    for (const consent of await page.locator(".signup-consent").all()) {
+      const indent = await consent.evaluate((node) => {
+        const label = node.querySelector("label")?.getBoundingClientRect();
+        const hint = node.querySelector("small")?.getBoundingClientRect();
+        return label && hint ? Math.abs(label.left - hint.left) : null;
+      });
+      expect(indent).toBeLessThan(1);
+    }
     await initial.getByRole("button", { name: "Efectiu" }).click();
     await expect(page.getByText("Coordina amb el club el pagament")).toBeVisible();
     await expect(page.getByLabel("IBAN")).toBeVisible();

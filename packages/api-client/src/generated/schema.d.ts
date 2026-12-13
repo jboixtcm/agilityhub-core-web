@@ -1378,7 +1378,7 @@ export interface paths {
         head?: never;
         /**
          * patchClass
-         * @description Manual start and end times accept any whole minute within opening hours and may be edited independently. Roles: ADMIN. Tenant and role guards apply. The date field is forbidden (400 VALIDATION_ERROR). Tenant comes from the JWT. placementId (S16 R-16-13): the planned placement, with COURSES, of the class's ring; a new ring is checked against the kept placement; without COURSES a new ring drops the hidden planned placement. References (INC-40, E11-T10): instructorIds empty is 400 VALIDATION_ERROR fieldErrors[{instructorIds, NotEmpty}], repeated ids [{instructorIds, INVALID_VALUE}], more than classes.maxInstructorsPerClass 422 TOO_MANY_INSTRUCTORS; a newly chosen level, instructor or ring must be active (else 400 VALIDATION_ERROR fieldErrors[{levelIds|instructorIds|ringId, INVALID_VALUE}]), while the ones the class already has may have become inactive and stay (S05 R-05-03, R-06-05). A reorder of instructorIds is stored as sent but is no change: no diff entry, no N-08b (R-06-09).
+         * @description FINISHED permits only notes and instructorIds. CANCELLED permits only notes. Manual start and end times accept any whole minute within opening hours and may be edited independently. Roles: ADMIN. Tenant and role guards apply. The date field is forbidden (400 VALIDATION_ERROR). Tenant comes from the JWT. placementId (S16 R-16-13): the planned placement, with COURSES, of the class's ring; a new ring is checked against the kept placement; without COURSES a new ring drops the hidden planned placement. References (INC-40, E11-T10): instructorIds empty is 400 VALIDATION_ERROR fieldErrors[{instructorIds, NotEmpty}], repeated ids [{instructorIds, INVALID_VALUE}], more than classes.maxInstructorsPerClass 422 TOO_MANY_INSTRUCTORS; a newly chosen level, instructor or ring must be active (else 400 VALIDATION_ERROR fieldErrors[{levelIds|instructorIds|ringId, INVALID_VALUE}]), while the ones the class already has may have become inactive and stay (S05 R-05-03, R-06-05). A reorder of instructorIds is stored as sent but is no change: no diff entry, no N-08b (R-06-09).
          */
         patch: operations["patchClass"];
         trace?: never;
@@ -8505,6 +8505,8 @@ export interface components {
             /** @description PUT response only: the bookingIds whose state changed (same key → same response) */
             applied?: string[];
             classSession: components["schemas"]["SheetClassSession"];
+            /** @description Read-only CANCELLED_LATE bookings. Match by bookingId to avoid repeating a NOTIFIED row. Excluded from attendance totals and writes. */
+            lateCancellations?: components["schemas"]["LateCancellation"][];
             /** @description Live bookings (ACTIVE, PAYMENT_PENDING) plus the NOTIFIED ones, by bookedAt (R-10-02) */
             rows: components["schemas"]["AttendanceRow"][];
             sheet: components["schemas"]["Sheet"];
@@ -12566,6 +12568,13 @@ export interface components {
             displayState: "PRESENT" | "NOTIFIED" | "NO_SHOW" | "CANCELLED_LATE" | "PENDING";
             instructorName?: string | null;
             ringName?: string | null;
+        };
+        LateCancellation: {
+            bookingId: string;
+            dogName: string;
+            handlerName?: string | null;
+            levelCode?: string | null;
+            memberFirstName: string;
         };
         /** @enum {string} */
         LeaveCancelReason: "WITHDRAWN" | "ADMIN" | "PACK_RENEWED";
