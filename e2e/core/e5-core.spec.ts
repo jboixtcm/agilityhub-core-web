@@ -118,7 +118,10 @@ type ApiProblem = Partial<Pick<Schemas["ApiError"], "code" | "details">>;
 type HomeDog = Schemas["HomeDog"];
 type MeHome = Pick<Schemas["MeHome"], "dogs" | "limits" | "reservations">;
 type BookableRow = Schemas["BookableClass"];
-type BookableClasses = Pick<Schemas["BookableClasses"], "classes" | "dog" | "dogs">;
+type BookableClasses = Pick<
+  Schemas["BookableClasses"],
+  "classes" | "dog" | "dogs" | "waitlistedClasses"
+>;
 type SeatHold = Pick<
   Schemas["SeatHoldResponse"],
   "expiresAt" | "holdSeconds" | "id" | "limit" | "serverNow"
@@ -705,10 +708,41 @@ function classRow(page: Page, classId: string): Locator {
   return page.locator(`.class-row[data-class-id="${classId}"]`);
 }
 
-async function rowStates(page: Page): Promise<string[]> {
-  return page
-    .locator(".class-row")
-    .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-bookable-state") ?? ""));
+async function expectJoinedClass(row: Locator, entryId: string): Promise<void> {
+  await expect(row).toHaveCount(1);
+  await expect(row).toHaveAttribute("data-bookable-state", "WAITLISTED");
+  await expect(row.getByRole("link")).toHaveAttribute("href", `/espera/${entryId}`);
+  await expect(row.getByRole("button")).toHaveCount(0);
+}
+
+/** Screen 04 combines two responses. Check every displayed identity, its state and chronological order. */
+function expectedClassRows(available: BookableClasses, booked: Schemas["MemberBookings"]) {
+  const rows = new Map<string, { id: string; state: string; startsAtLocal: string }>();
+  for (const { id, state, startsAtLocal } of available.classes) {
+    rows.set(id, { id, state, startsAtLocal });
+  }
+  for (const { id, startsAtLocal } of available.waitlistedClasses ?? []) {
+    if (rows.get(id)?.state !== "BOOKABLE")
+      rows.set(id, { id, startsAtLocal, state: "WAITLISTED" });
+  }
+  for (const booking of booked.items) {
+    if (booking.dogId !== available.dog.id) continue;
+    if (booking.state !== "ACTIVE" && booking.state !== "PAYMENT_PENDING") continue;
+    const { startsAtLocal } = booking.classSession;
+    if (
+      Date.parse(clubInstant(startsAtLocal.slice(0, 10), startsAtLocal.slice(11, 16))) <= Date.now()
+    )
+      continue;
+    const id = booking.classSessionId;
+    rows.set(id, {
+      id,
+      startsAtLocal,
+      state: booking.state === "ACTIVE" ? "RESERVED" : "PAYMENT_PENDING",
+    });
+  }
+  return [...rows.values()]
+    .sort((a, b) => a.startsAtLocal.localeCompare(b.startsAtLocal) || a.id.localeCompare(b.id))
+    .map(({ id, state }) => ({ id, state }));
 }
 
 /**
@@ -1034,9 +1068,25 @@ test.describe("week 0 at demoNow", () => {
     );
     await shot(page, "03-inici-core-375.png");
 
-    // 04: the default dog's rows are the api's, state by state (`data-bookable-state`).
+    // Subscribe before navigation: both reads start together.
+    const bookingsRead = page.waitForResponse(isCall("GET", /\/api\/v1\/me\/bookings$/u));
     const bookable = await open04(member);
-    expect(await rowStates(page)).toEqual(bookable.classes.map((row) => row.state));
+    const bookingsResponse = await bookingsRead;
+    expect(bookingsResponse.status()).toBe(200);
+    const expected = expectedClassRows(
+      bookable,
+      (await bookingsResponse.json()) as Schemas["MemberBookings"],
+    );
+    await expect
+      .poll(() =>
+        page.locator(".class-row").evaluateAll((rows) =>
+          rows.map((row) => ({
+            id: row.getAttribute("data-class-id"),
+            state: row.getAttribute("data-bookable-state"),
+          })),
+        ),
+      )
+      .toEqual(expected);
     const defaultStates = new Set(bookable.classes.map((row) => row.state));
     for (const state of ["BOOKABLE", "WAITLIST_FULL", "NOT_YET_OPEN"] as const) {
       expect(defaultStates.has(state)).toBe(true);
@@ -1256,7 +1306,7 @@ test.describe("week 0 at demoNow", () => {
     const entry = (await joined.json()) as WaitlistEntry;
     remember("waiterEntry", entry.id);
     await expect(waiter.page.getByText(text.ca.joined)).toBeVisible();
-    await expect(classRow(waiter.page, full.id)).toHaveCount(0);
+    await expectJoinedClass(classRow(waiter.page, full.id), entry.id);
     await navigateClubRoute(waiter.page, "/inici");
     await expect(waiter.page.locator(`a[href="/espera/${entry.id}"]`)).toContainText(
       text.ca.waitlisted,
@@ -1407,7 +1457,7 @@ test.describe("week 0 at demoNow", () => {
       remember("esEntry", entry.id);
       await expect(page.getByText(text.es.joined)).toBeVisible();
       // (d) in es: the class leaves 04 once joined, and 03 lists the waiting entry.
-      await expect(classRow(page, open.row.id)).toHaveCount(0);
+      await expectJoinedClass(classRow(page, open.row.id), entry.id);
       const homeAfterJoin = await open03(page);
       expect(homeAfterJoin.reservations).toContainEqual(
         expect.objectContaining({ id: entry.id, type: "CLASS_WAITLIST" }),

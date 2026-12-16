@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Booking regression
+
+- Verify the combined reservation, waiting list and availability rows against both API responses in the critical booking flow.
+
 ## 2026-12-13 — App version, sign-up and class management
 
 - The member and instructor profile shows installed and available builds, with a manual update. Sign-up consent hints align with their labels and explain the photo request.
