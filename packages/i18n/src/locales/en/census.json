@@ -61,6 +61,8 @@
     },
     "caption": "Member list",
     "columns": {
+      "age": "Age",
+      "birthday": "Birthday",
       "birthDate": "Date of birth",
       "bookingBlocked": "Bookings blocked",
       "city": "Town",

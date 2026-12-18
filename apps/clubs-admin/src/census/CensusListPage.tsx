@@ -187,8 +187,12 @@ function queryFor(kind: CensusKind, state: UniversalListState) {
  * (`levelAssignedAt`, `registeredAt`) is the club's calendar day of it, never UTC's nor the
  * browser's (E11-W02 round 2, INC-41).
  */
-function formatDate(value: string, locale: string, timeZone: string, withYear = false): string {
-  const presentation = withYear ? "short" : "dayMonthNumeric";
+function formatDate(
+  value: string,
+  locale: string,
+  timeZone: string,
+  presentation: "short" | "dayMonthNumeric" = "short",
+): string {
   return isPlainDate(value)
     ? fmtPlainDate(value, normalizeLocale(locale), presentation)
     : fmtDate(value, normalizeLocale(locale), timeZone, presentation);
@@ -700,7 +704,7 @@ function CensusListPage({ client, kind }: { client: ApiClient; kind: CensusKind 
                 key: "nextInvoiceDate",
                 label: t("census:members.columns.nextInvoiceDate"),
                 render: (item: MemberRow) =>
-                  item.nextInvoiceDate === undefined
+                  item.nextInvoiceDate == null
                     ? t("census:values.empty")
                     : formatDate(item.nextInvoiceDate, locale, timeZone),
                 sortKey: "nextInvoiceDate",
@@ -731,9 +735,9 @@ function CensusListPage({ client, kind }: { client: ApiClient; kind: CensusKind 
           key: "joinedAt",
           label: t("census:members.columns.joinedAt"),
           render: (item) =>
-            item.joinedAt === undefined
+            item.joinedAt == null
               ? t("census:values.empty")
-              : new Date(item.joinedAt).getUTCFullYear(),
+              : formatDate(item.joinedAt, locale, timeZone),
           sortKey: "joinedAt",
         },
         {
@@ -813,12 +817,26 @@ function CensusListPage({ client, kind }: { client: ApiClient; kind: CensusKind 
             ]
           : []),
         {
+          key: "birthday",
+          label: t("census:members.columns.birthday"),
+          // Use a leap year only for formatting a month/day, including 29 February.
+          render: (item) =>
+            item.birthday == null
+              ? t("census:values.empty")
+              : fmtPlainDate(`2000-${item.birthday}`, normalizeLocale(locale), "dayMonthNumeric"),
+        },
+        {
           key: "birthDate",
           label: t("census:members.columns.birthDate"),
           render: (item) =>
-            item.birthDate === undefined
+            item.birthDate == null
               ? t("census:values.empty")
               : formatDate(item.birthDate, locale, timeZone),
+        },
+        {
+          key: "age",
+          label: t("census:members.columns.age"),
+          render: (item) => item.age ?? t("census:values.empty"),
         },
         {
           key: "gender",
@@ -922,7 +940,7 @@ function CensusListPage({ client, kind }: { client: ApiClient; kind: CensusKind 
           render: (item) =>
             item.birthDate == null
               ? t("census:values.empty")
-              : formatDate(item.birthDate, locale, timeZone, true),
+              : formatDate(item.birthDate, locale, timeZone),
         },
         {
           key: "age",
@@ -945,7 +963,7 @@ function CensusListPage({ client, kind }: { client: ApiClient; kind: CensusKind 
           render: (item) =>
             item.levelAssignedAt === undefined
               ? t("census:values.empty")
-              : formatDate(item.levelAssignedAt, locale, timeZone, true),
+              : formatDate(item.levelAssignedAt, locale, timeZone),
           sortKey: "levelAssignedAt",
         },
         ...(modules.includes("PACKS")
@@ -966,7 +984,7 @@ function CensusListPage({ client, kind }: { client: ApiClient; kind: CensusKind 
           render: (item) =>
             item.registeredAt === undefined
               ? t("census:values.empty")
-              : formatDate(item.registeredAt, locale, timeZone),
+              : formatDate(item.registeredAt, locale, timeZone, "dayMonthNumeric"),
           sortKey: "registeredAt",
         },
       ] satisfies UniversalListColumn<DogRow>[],
@@ -1144,9 +1162,9 @@ function CensusListPage({ client, kind }: { client: ApiClient; kind: CensusKind 
       definitions.find((definition) => definition.key === filter.field)?.type === "date";
     const dateLabel =
       dateColumn && filter.op !== "exists"
-        ? [
-            ...new Set(value.split(",").map((part) => formatDate(part, locale, timeZone, true))),
-          ].join(" – ")
+        ? [...new Set(value.split(",").map((part) => formatDate(part, locale, timeZone)))].join(
+            " – ",
+          )
         : undefined;
     const valueLabel =
       dateLabel ??

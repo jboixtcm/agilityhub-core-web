@@ -13530,8 +13530,15 @@ export interface components {
         MemberLeftReason: "SIGNUP_REJECTED" | "LEAVE_REQUEST" | "ADMIN" | "PACK_EXPIRED" | "MIGRATED";
         /** @description ADMIN list projection; idDocument and account data are masked. INSTRUCTOR uses MemberInstructorView. */
         MemberListItem: {
+            /**
+             * Format: int32
+             * @description Completed years on the club's current date
+             */
+            age?: number;
             /** Format: date */
             birthDate?: string;
+            /** @description Month and day of birth (MM-DD), without the year */
+            birthday?: string;
             bookingBlocked?: boolean;
             city?: string;
             contact?: components["schemas"]["ContactSummary"];

@@ -61,6 +61,8 @@
     },
     "caption": "Listado de abonados",
     "columns": {
+      "age": "Edad",
+      "birthday": "Cumpleaños",
       "birthDate": "Fecha de nacimiento",
       "bookingBlocked": "Reservas bloqueadas",
       "city": "Población",

@@ -292,6 +292,31 @@ describe("T-03-38 D5 universal member list", () => {
     );
   });
 
+  it("T-03-38 shows complete member dates and separates birthday and age on a restored list", async () => {
+    window.history.pushState(
+      null,
+      "",
+      "/abonats?size=100&fields=fullName,displayStatus,birthday,birthDate,age,joinedAt,leaveDate,nextInvoiceDate,inactivityUntil",
+    );
+    await renderPage("members");
+    const leaving = (await screen.findByText("Joan Antoni Serra")).closest("tr");
+    const inactive = (await screen.findByText("Eva Perez Prunell")).closest("tr");
+    if (leaving === null || inactive === null) throw new Error("Expected the members' rows");
+    for (const value of [
+      "09/03",
+      "09/03/1982",
+      "44",
+      "04/11/2022",
+      "12/12/2026",
+      "baixa 12/12/2026",
+      "30/11/2026",
+    ]) {
+      expect(within(leaving).getByText(value)).toBeVisible();
+    }
+    expect(within(inactive).getByText("inactiva fins 30/09/2026")).toBeVisible();
+    expect(within(inactive).getByText("30/09/2026")).toBeVisible();
+  });
+
   it("toggles visible columns and synchronizes the ordered fields to the URL", async () => {
     window.history.pushState(null, "", "/abonats");
     await renderPage("members");

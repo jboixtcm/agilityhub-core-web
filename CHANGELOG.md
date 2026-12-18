@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18 — Member lists
+
+- Show the year on member dates, including scheduled leave, inactivity, joining and billing. Offer birthday, birth date and age as separate columns in views and exports.
+
 ## 2026-12-16 — Booking regression
 
 - Verify the combined reservation, waiting list and availability rows against both API responses in the critical booking flow.

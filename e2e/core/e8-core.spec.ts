@@ -209,10 +209,15 @@ function monthEnd(month: string): string {
   return last.toISOString().slice(0, 10);
 }
 
-/** «31/10»: D5's and D10's day and month. */
+/** «31/10»: day and month in the member record. */
 function dayMonth(date: string): string {
   const [, month, day] = date.split("-");
   return `${day ?? ""}/${month ?? ""}`;
+}
+
+/** Member list dates include the year, including in the status badge. */
+function memberListDate(date: string): string {
+  return date.split("-").reverse().join("/");
 }
 
 /** The club's (Europe/Madrid) UTC offset on a plain date, «+02:00» or «+01:00». */
@@ -1217,7 +1222,7 @@ test("E8-W04 T-13-32 (e·1): screen 14 request → her class inside the period b
     .fill(frozenMember.fullName);
   await expect(
     page.locator("tbody tr").filter({ hasText: frozenMember.fullName }).first(),
-  ).toContainText(statusText);
+  ).toContainText(until === null ? "inactiva" : `inactiva fins ${memberListDate(until)}`);
   await visit(page, `${adminUrl}/abonats/${frozenMember.id}`);
   await expect(page.getByText(statusText, { exact: true }).first()).toBeVisible();
   record.inactivity = {
@@ -1344,7 +1349,7 @@ test("E8-W04 T-13-32 (e·2) in es: her inactivity fee simulated (R-13-08) → 15
       .getByRole("searchbox", { name: "Cerca per nom, document, gos…" })
       .fill(laura.fullName ?? "");
     const defaultRow = page.locator("tbody tr").filter({ hasText: laura.fullName ?? "" });
-    await expect(defaultRow).toContainText(`baixa ${dayMonth(leaveDate)}`);
+    await expect(defaultRow).toContainText(`baixa ${memberListDate(leaveDate)}`);
     await page.locator("summary").filter({ hasText: "Vistes" }).click();
     await page
       .getByRole("combobox", { name: "Vistes" })
@@ -1353,7 +1358,7 @@ test("E8-W04 T-13-32 (e·2) in es: her inactivity fee simulated (R-13-08) → 15
     await expect(
       plannedRow.getByRole("link", { exact: true, name: laura.fullName ?? "" }),
     ).toBeVisible();
-    await expect(plannedRow).toContainText(dayMonth(leaveDate));
+    await expect(plannedRow).toContainText(memberListDate(leaveDate));
     await expect(plannedRow).toContainText("sol·licitud de l'abonat");
     await page.locator("summary").filter({ hasText: "Vistes" }).click();
     await shot(page, "D5-baixes-previstes-core-1280.png");

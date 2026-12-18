@@ -61,6 +61,8 @@
     },
     "caption": "Llistat d'abonats",
     "columns": {
+      "age": "Edat",
+      "birthday": "Aniversari",
       "birthDate": "Data de naixement",
       "bookingBlocked": "Reserves bloquejades",
       "city": "Població",

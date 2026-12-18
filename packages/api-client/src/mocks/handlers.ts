@@ -3138,9 +3138,17 @@ export const handlers = [
     }
     const sorted = sortMembers(filtered, url.searchParams.getAll("sort"));
     const { page, size } = pagination(url);
-    const channel = currentMockScenario().unlabelledPaymentChannel;
+    const scenario = currentMockScenario();
+    const channel = scenario.unlabelledPaymentChannel;
+    const today = signupMockToday ?? scenario.signupToday ?? SIGNUP_MOCK_TODAY;
     const items = sorted
       .slice(page * size, (page + 1) * size)
+      .map((item) => {
+        if (item.birthDate == null || item.birthDate > today) return item;
+        const birthday = item.birthDate.slice(5);
+        const years = Number(today.slice(0, 4)) - Number(item.birthDate.slice(0, 4));
+        return { ...item, age: years - (birthday > today.slice(5) ? 1 : 0), birthday };
+      })
       .map((item) =>
         channel === undefined || item.paymentMethod?.type !== "MANUAL"
           ? item

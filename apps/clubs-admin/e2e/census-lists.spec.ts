@@ -48,6 +48,39 @@ test.describe("E2-W01 census universal lists", () => {
     });
   });
 
+  test("T-03-32 selects and exports birthday, birth date and age independently", async ({
+    page,
+  }) => {
+    await prepareAdmin(page);
+    await page.goto(`${baseUrl}/abonats?fields=fullName`);
+    const row = page.getByRole("row").filter({
+      has: page.getByRole("link", { name: "Laura Serra Vidal", exact: true }),
+    });
+    await expect(row).toBeVisible();
+    const columns = page.locator("summary").filter({ hasText: "Columnes" });
+    await columns.click();
+    await page.getByRole("checkbox", { name: "Aniversari", exact: true }).check();
+    await expect(row.getByText("12/04", { exact: true })).toBeVisible();
+    await expect(row).not.toContainText("1988");
+    await page.getByRole("checkbox", { name: "Data de naixement", exact: true }).check();
+    await page.getByRole("checkbox", { name: "Edat", exact: true }).check();
+    await expect(row.getByText("12/04/1988", { exact: true })).toBeVisible();
+    await expect(row.getByText("38", { exact: true })).toBeVisible();
+    await columns.click();
+    await page.reload();
+    await expect(row.getByText("12/04", { exact: true })).toBeVisible();
+    await page.getByText("Excel · PDF", { exact: true }).click();
+    const response = page.waitForResponse((res) =>
+      new URL(res.url()).pathname.endsWith("/api/v1/members/export"),
+    );
+    await page.getByRole("button", { name: "Excel", exact: true }).click();
+    const result = await response;
+    expect(result.status()).toBe(200);
+    expect(new URL(result.url()).searchParams.get("columns")).toBe(
+      "fullName,birthday,birthDate,age",
+    );
+  });
+
   test("T-03-32 reorders columns and creates a saved view", async ({ page }) => {
     await prepareAdmin(page);
     await page.goto(`${baseUrl}/abonats`);
