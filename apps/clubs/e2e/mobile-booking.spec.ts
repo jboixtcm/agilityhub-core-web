@@ -103,6 +103,8 @@ test("T-08-37 a newly confirmed class remains reserved after returning, refreshi
   await page.screenshot({ path: resolve(evidence, `new-reservation-${browserName}.png`) });
   await row.getByRole("link").click();
   await expect(page.getByRole("heading", { name: "Detall de la reserva" })).toBeVisible();
+  // The course link loads separately above the cancel button.
+  await expect(page.getByRole("link", { name: /^A la pista hi ha muntat: Fun/u })).toBeVisible();
   await page.getByRole("button", { name: "ANUL·LA LA RESERVA" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "ANUL·LA", exact: true }).click();
   await expect(page.getByText("anul·lada", { exact: true })).toBeVisible();

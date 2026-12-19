@@ -513,14 +513,20 @@ describe("T-06-26 D3 weekly templates", () => {
     fireEvent.click(undo);
     const cancelled = await screen.findByRole("dialog", { name: "Anul·la la generació" });
     fireEvent.click(within(cancelled).getByRole("button", { name: "Cancel·la" }));
-    expect(
-      await within(weeks).findByRole("button", { name: "Anul·la la generació" }),
-    ).toBeEnabled();
-    fireEvent.click(undo);
+    await waitFor(() => expect(cancelled).not.toBeInTheDocument());
+    // Refreshing the generated weeks can replace the original button.
+    const currentWeeks = await screen.findByRole("table", { name: "Setmanes" });
+    const reopen = await within(currentWeeks).findByRole("button", {
+      name: "Anul·la la generació",
+    });
+    expect(reopen).toBeEnabled();
+    fireEvent.click(reopen);
     const confirmed = await screen.findByRole("dialog", { name: "Anul·la la generació" });
     fireEvent.click(within(confirmed).getByRole("button", { name: "Anul·la la generació" }));
     expect(await screen.findByText("La setmana torna a estar pendent de generar.")).toBeVisible();
-    expect(await within(weeks).findByText("pendent")).toBeVisible();
+    expect(
+      await within(screen.getByRole("table", { name: "Setmanes" })).findByText("pendent"),
+    ).toBeVisible();
   });
 
   it("offers undo on the last generated draft even when that week has already ended", async () => {

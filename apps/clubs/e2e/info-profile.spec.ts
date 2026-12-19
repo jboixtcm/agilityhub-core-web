@@ -67,6 +67,10 @@ for (const width of [320, 375, 412, 1280]) {
       await page.getByLabel("Contrasenya", { exact: true }).fill("secret-password");
       await page.getByRole("button", { name: "ENTRA", exact: true }).click();
       await page.waitForURL("**/inici");
+      // The async notice pushes the profile links down when it appears.
+      await expect(
+        page.getByRole("status", { name: "Tens avisos importants pendents" }),
+      ).toBeVisible();
       const nav = page.getByRole("navigation", { name: "Navegació principal" });
       await expect(nav.getByRole("link", { name: "Info", exact: true })).toHaveCount(0);
       await nav.getByRole("link", { name: "Perfil", exact: true }).click();

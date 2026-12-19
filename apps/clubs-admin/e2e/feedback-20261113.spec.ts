@@ -31,6 +31,8 @@ async function login(page: Page, mode: "light" | "dark") {
   await page.getByLabel("Contrasenya", { exact: true }).fill("secret-password");
   await page.getByRole("button", { name: "ENTRA", exact: true }).click();
   await page.waitForURL("**/tauler");
+  // Wait for the authenticated dashboard to finish loading before a full navigation.
+  await expect(page.getByRole("figure", { name: /^Gossos per nivell/u })).toBeVisible();
 }
 test.use({ locale: "ca-ES" });
 
